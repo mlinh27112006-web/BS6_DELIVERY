@@ -1,0 +1,2 @@
+{% from "_macros.html" import ico %}<div class="user"><span class="avatar">{{ me.full_name[:1]|upper }}</span><span class="who">{{ who_label }}<b>{{ me.full_name }}</b></span>
+<form class="inline" method="post" action="{{ url_for('public.logout') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="sec" title="Đăng xuất">{{ ico('logout') }}Đăng xuất</button></form></div>

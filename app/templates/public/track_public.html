@@ -1,0 +1,9 @@
+{% extends "public/base_public.html" %}{% from "_macros.html" import ico with context %}
+{% block title %}Tra cứu vận đơn — BookShop Giao Hàng{% endblock %}
+{% block body %}
+<div class="page-h"><div><h1>Tra cứu vận đơn</h1><p>Nhập mã BS6 trên email/thông báo của bạn. Thông tin cá nhân được che một phần.</p></div></div>
+<form class="search" method="get" style="margin-bottom:18px">{{ ico('search') }}<input name="code" value="{{ code }}" placeholder="Ví dụ: BS6-K7M2Q9X4TP" autocomplete="off" aria-label="Mã vận đơn"><button class="lg">Tra cứu</button></form>
+{% if blocked %}<div class="flash error">{{ ico('alert') }}<span>Bạn đã tra cứu sai quá nhiều lần. Vui lòng thử lại sau 5 phút.</span></div>{% endif %}
+{% if v %}{% include "_track_view.html" %}
+{% elif not code and not blocked %}<div class="card" style="text-align:center;padding:40px"><div class="mut">{{ ico('package') }}</div><h2 style="margin-top:8px">Chưa có mã để tra cứu</h2><p class="mut" style="margin:0">Mã vận đơn gồm tiền tố <code>BS6-</code> và 10 ký tự chữ/số.</p></div>{% endif %}
+{% endblock %}

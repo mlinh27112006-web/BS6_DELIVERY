@@ -1,0 +1,4 @@
+{% from "_macros.html" import ico with context %}{% if incidents %}<div class="card"><h2>{{ ico('alert') }} Sự cố vận chuyển</h2>
+{% for i in incidents %}<div class="kv" style="display:block;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between"><b>{{ INCIDENT_KINDS[i.kind] }}</b><span class="chip late">{{ INCIDENT_STATUS_VI[i.status] }}</span></div>
+  <p style="margin:4px 0">{{ i.description }}</p>
+  <span class="mut" style="font-size:13px">Báo bởi {{ i.reporter }} · {{ i.created_at|vdt }} · Yêu cầu bồi thường {{ money(i.claim_amount) }}{% if i.status == 'RESOLVED' %} · SPX đã bồi thường <b>{{ money(i.compensation) }}</b>{% endif %}{% if i.resolution_note %} · {{ i.resolution_note }}{% endif %}</span></div>{% endfor %}</div>{% endif %}

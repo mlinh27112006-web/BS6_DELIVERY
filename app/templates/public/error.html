@@ -1,0 +1,4 @@
+{% extends "public/base_public.html" %}
+{% block title %}Lỗi {{ code }} — BookShop Giao Hàng{% endblock %}
+{% block body %}<div class="card err-page"><div class="big">{{ code }}</div><h1>{{ 'Không có quyền truy cập' if code == 403 else ('Không tìm thấy trang' if code == 404 else 'Yêu cầu không hợp lệ') }}</h1>
+<p class="lead">{{ msg }}</p><a class="btn" href="{{ url_for('public.index') }}">Về trang của bạn</a></div>{% endblock %}

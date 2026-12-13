@@ -1,0 +1,5 @@
+{% extends "layout.html" %}{% from "_macros.html" import nl, ico with context %}
+{% set portal = 'customer' %}{% set home_url = url_for('customer.orders') %}{% set role_tag = 'Khách hàng' %}{% set who_label = 'Xin chào,' %}
+{% block nav %}{{ nl('customer.orders', 'Đơn của tôi', 'package') }}{{ nl('customer.checkout', 'Đặt hàng', 'plus') }}{{ nl('customer.track', 'Tra cứu', 'search') }}
+<a href="{{ url_for('customer.notifications') }}" class="{{ 'on' if request.endpoint == 'customer.notifications' }}">{{ ico('bell') }}Thông báo{% if unread %}<span class="dot">{{ unread }}</span>{% endif %}</a>{% endblock %}
+{% block userbox %}{% include "_userbox.html" %}{% endblock %}

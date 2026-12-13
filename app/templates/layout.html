@@ -1,0 +1,16 @@
+{% from "_macros.html" import ico %}<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}BookShop Giao Hàng{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body data-portal="{{ portal|default('customer') }}">
+<header class="top"><div class="top-in">
+  <a class="brand" href="{{ home_url }}"><span class="logo">{{ ico('book') }}</span><span>BookShop <b>Giao Hàng</b></span></a>
+  {% if role_tag %}<span class="role-tag">{{ role_tag }}</span>{% endif %}
+  <nav class="nav">{% block nav %}{% endblock %}</nav><span class="sp"></span>
+  {% block userbox %}{% endblock %}
+</div></header>
+<main>{% with msgs = get_flashed_messages(with_categories=true) %}{% for c, m in msgs %}<div class="flash {{ c }}">{{ ico('check' if c == 'ok' else 'alert') }}<span>{{ m }}</span></div>{% endfor %}{% endwith %}
+{% block body %}{% endblock %}</main>
+<footer class="foot"><div class="foot-in"><span>© BookShop Giao Hàng · Vận chuyển bởi SPX Express</span><span>{% block footnote %}Thông tin người nhận luôn được che một phần khi tra cứu công khai.{% endblock %}</span></div></footer>
+</body></html>
