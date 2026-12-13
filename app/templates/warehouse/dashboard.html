@@ -1,0 +1,50 @@
+{% extends "warehouse/base_warehouse.html" %}
+{% from "_macros.html" import badge, ico with context %}
+{% block title %}Việc cần làm — Kho{% endblock %}
+{% block body %}
+<div class="page-h"><div><h1>Việc cần làm hôm nay</h1>
+  <p>{% if ov.failed or pending or ov.preparing %}Làm lần lượt từ trên xuống: xử lý đơn giao lỗi → tạo vận đơn → bàn giao SPX.{% else %}Không còn việc tồn đọng. 🎉{% endif %}</p></div>
+  <div class="row"><a class="btn sec" href="{{ url_for('warehouse.shipments') }}">{{ ico('list') }}Tất cả vận đơn</a></div></div>
+<div class="grid" style="margin-bottom:18px">
+  <a class="stat {{ 'hot' if ov.failed }}" href="#failed"><b>{{ ov.failed|length }}</b><span>Giao lỗi cần xử lý</span></a>
+  <a class="stat {{ 'hot' if pending }}" href="#pending"><b>{{ pending|length }}</b><span>Đơn chờ tạo vận đơn</span></a>
+  <a class="stat" href="#handover"><b>{{ ov.preparing|length }}</b><span>Chờ bàn giao SPX</span></a>
+  <a class="stat" href="{{ url_for('warehouse.shipments', status='SHIPPING') }}"><b>{{ ov.counts.get('SHIPPING', 0) }}</b><span>Đang giao</span></a>
+</div>
+
+{% if ov.failed %}<div class="card urgent" id="failed"><h2>{{ ico('alert') }} Giao lỗi — cần gọi khách / quyết định giao lại hoặc hoàn</h2>
+  <table><tr><th>Mã tra cứu</th><th>Người nhận</th><th>Lần lỗi</th><th>Lần cuối</th><th></th></tr>
+  {% for s in ov.failed %}<tr><td><a href="{{ url_for('warehouse.shipment_detail', sid=s.shipment_id) }}"><b>{{ s.tracking_code }}</b></a></td>
+    <td>{{ s.receiver_name }}<br><a href="tel:{{ s.receiver_phone }}" class="mut">{{ s.receiver_phone }}</a></td><td>{{ s.attempt_count }}/3</td><td>{{ s.last_update_at|ago }}</td>
+    <td><a class="btn sec" href="{{ url_for('warehouse.shipment_detail', sid=s.shipment_id) }}">Xử lý</a></td></tr>{% endfor %}</table></div>{% endif %}
+
+<div class="card" id="pending"><h2>1. Đơn mới chờ tạo vận đơn <span class="mut">({{ pending|length }})</span></h2>
+{% if pending %}
+<form method="post" action="{{ url_for('warehouse.create_batch') }}" id="bf"><input type="hidden" name="csrf" value="{{ csrf }}">
+  <table><tr><th style="width:34px"><input type="checkbox" id="all" aria-label="Chọn tất cả"></th><th>Đơn</th><th>Khách</th><th>Giao đến</th><th>Thanh toán</th><th>Tổng</th><th>Chờ</th></tr>
+  {% for o in pending %}{% set h = age_hours(o.created_at) %}<tr>
+    <td><input type="checkbox" name="oid" value="{{ o.order_id }}" class="pick" aria-label="Chọn đơn {{ o.order_id }}"></td>
+    <td><b>#{{ o.order_id }}</b></td><td>{{ o.customer }}</td><td>{{ o.ship_ward }}, {{ o.ship_province }}</td>
+    <td>{{ 'COD' if o.payment_method == 'COD' else 'Đã trả online' }}</td><td>{{ money(o.grand_total) }}</td>
+    <td>{% if h is not none and h >= 24 %}<span class="chip late">{{ ico('clock') }}{{ o.created_at|ago }}</span>{% else %}<span class="mut">{{ o.created_at|ago }}</span>{% endif %}</td></tr>{% endfor %}</table>
+  <div class="bulk"><span id="cnt" class="mut">Chưa chọn đơn nào</span><span class="sp"></span>
+    <label class="chk" title="Chỉ áp dụng cho đơn COD. Phí SPX sẽ trừ vào tiền SPX chuyển lại, thay vì shop chuyển khoản hằng tháng."><input type="checkbox" name="net_from_cod"> Trừ phí SPX vào tiền COD</label>
+    <button id="mk" disabled>{{ ico('package') }}Tạo vận đơn &amp; in phiếu</button></div>
+</form>
+{% else %}<p class="mut" style="margin:0">Không có đơn nào đang chờ. Đơn mới sẽ hiện ở đây.</p>{% endif %}</div>
+
+<div class="card" id="handover"><div class="panel-h" style="justify-content:space-between"><h2 style="margin:0">2. Đã đóng gói — chờ bàn giao cho SPX <span class="mut">({{ ov.preparing|length }})</span></h2>
+  {% if ov.preparing %}<a class="btn sec" target="_blank" href="{{ url_for('warehouse.labels', status='PREPARING') }}">{{ ico('printer') }}In tất cả phiếu</a>{% endif %}</div>
+  <p class="hint" style="margin:8px 0 12px">Khi shipper SPX tới lấy (hoặc bạn mang ra bưu cục), nhập mã vận đơn SPX in trên phiếu của SPX rồi bấm Bàn giao. Sau bước này không hủy hay đổi địa chỉ được nữa.</p>
+  <table><tr><th>Mã tra cứu</th><th>Người nhận</th><th>Đến</th><th>Bàn giao</th></tr>
+  {% for s in ov.preparing %}<tr><td><a href="{{ url_for('warehouse.shipment_detail', sid=s.shipment_id) }}"><b>{{ s.tracking_code }}</b></a><br><span class="mut" style="font-size:12px">{{ s.created_at|ago }}</span></td>
+    <td>{{ s.receiver_name }}</td><td>{{ s.ship_province }}</td>
+    <td><form method="post" action="{{ url_for('warehouse.handover', sid=s.shipment_id) }}" class="row"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <input name="carrier_tracking_no" placeholder="Mã SPX" required maxlength="30" style="width:150px" aria-label="Mã SPX"><button>Bàn giao</button>
+      <a class="btn sec" target="_blank" href="{{ url_for('warehouse.label', sid=s.shipment_id) }}">{{ ico('printer') }}</a></form></td></tr>
+  {% else %}<tr><td colspan="4" class="mut">Chưa có kiện nào chờ bàn giao.</td></tr>{% endfor %}</table></div>
+
+<script>(function(){var f=document.getElementById('bf');if(!f)return;var a=document.getElementById('all'),p=f.querySelectorAll('.pick'),c=document.getElementById('cnt'),b=document.getElementById('mk');
+function u(){var n=f.querySelectorAll('.pick:checked').length;c.textContent=n?('Đã chọn '+n+' đơn'):'Chưa chọn đơn nào';b.disabled=!n;a.checked=n&&n===p.length}
+a.addEventListener('change',function(){p.forEach(function(i){i.checked=a.checked});u()});p.forEach(function(i){i.addEventListener('change',u)});u()})();</script>
+{% endblock %}

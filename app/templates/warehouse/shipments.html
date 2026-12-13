@@ -1,0 +1,3 @@
+{% extends "warehouse/base_warehouse.html" %}
+{% block title %}Vận đơn — Nhân viên kho{% endblock %}
+{% block body %}{% set list_ep = 'warehouse.shipments' %}{% set detail_ep = 'warehouse.shipment_detail' %}{% set list_title = 'Vận đơn tại kho' %}{% set list_sub = 'Tìm và mở vận đơn để bàn giao hoặc cập nhật hành trình.' %}{% include "_ship_list.html" %}{% endblock %}
