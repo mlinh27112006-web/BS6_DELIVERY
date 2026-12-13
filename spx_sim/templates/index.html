@@ -1,0 +1,48 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SPX Express (giả lập)</title>
+<style>
+:root{--pri:#ee4d2d;--pri-d:#c93d20;--ink:#1f2937;--mut:#6b7280;--line:#e5e7eb;--bg:#fff7f4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Segoe UI",Roboto,sans-serif}
+header{background:var(--pri);color:#fff;padding:14px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+header b{font-size:20px}header small{opacity:.9}
+main{max-width:980px;margin:22px auto;padding:0 18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+h2{font-size:17px;margin:0 0 10px}.mut{color:var(--mut)}code{background:#f3f4f6;padding:1px 6px;border-radius:6px}
+input,select,button{font:inherit;padding:8px 11px;border:1px solid #d1d5db;border-radius:9px;background:#fff}
+button{background:var(--pri);color:#fff;border:0;font-weight:600;cursor:pointer}button:hover{background:var(--pri-d)}button.sec{background:#fff;color:var(--pri-d);border:1px solid var(--pri)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.row label{display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:600;flex:1;min-width:170px}
+.flash{padding:11px 15px;border-radius:10px;margin-bottom:12px;font-weight:500}.flash.ok{background:#e8f6ee;color:#15803d}.flash.error{background:#fdecea;color:#b42318}
+.parcel{border-top:1px solid var(--line);padding:14px 0}.parcel:first-of-type{border-top:0}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700;background:#f3f4f6}
+.ok-t{color:#15803d}.bad-t{color:#b42318}ul.h{margin:8px 0 0;padding-left:18px;font-size:13px}
+</style></head><body>
+<header><div><b>SPX Express</b> <small>· ứng dụng giả lập, chạy độc lập</small></div><small>Gửi webhook tới: <code style="color:#000">{{ shop }}</code></small></header>
+<main>
+{% with msgs = get_flashed_messages(with_categories=true) %}{% for c, m in msgs %}<div class="flash {{ c }}">{{ m }}</div>{% endfor %}{% endwith %}
+<div class="card"><h2>1. Cấp mã vận đơn SPX</h2>
+  <p class="mut" style="margin:0 0 12px">Khi shop gọi SPX lấy hàng, SPX cấp mã vận đơn. Bấm nút để cấp một mã, rồi nhập mã đó vào ô <b>Bàn giao</b> trên trang kho của shop.</p>
+  <form method="post" action="{{ url_for('issue') }}"><button>Cấp mã vận đơn mới</button></form></div>
+
+<div class="card"><h2>2. Cập nhật hành trình kiện hàng</h2>
+  <p class="mut" style="margin:0 0 6px">Mỗi lần gửi là một HTTP POST có chữ ký HMAC-SHA256 tới shop. SPX giả lập không đọc hay sửa database của shop.</p>
+  {% for p in parcels %}<div class="parcel">
+    <div class="row" style="justify-content:space-between;align-items:center"><div><b>{{ p.code }}</b> <span class="mut">· cấp {{ p.created_at }}</span></div>
+      <span class="pill">{% if p.last %}{{ events[p.last][0] }}{% else %}Chưa có sự kiện{% endif %}</span></div>
+    <form method="post" action="{{ url_for('send') }}" class="row" style="margin-top:10px"><input type="hidden" name="code" value="{{ p.code }}">
+      <label>Sự kiện<select name="event">{% for k, v in events.items() %}<option value="{{ k }}">{{ v[0] }} ({{ k }})</option>{% endfor %}</select></label>
+      <label>Địa điểm<input name="location" placeholder="Trung tâm khai thác SPX"></label>
+      <label>Người nhận (khi Giao thành công)<input name="received_by" placeholder="Nguyễn Văn An"></label>
+      <button>Gửi cho shop</button></form>
+    <form method="post" action="{{ url_for('scenario') }}" class="row" style="margin-top:8px"><input type="hidden" name="code" value="{{ p.code }}">
+      <label>Hoặc chạy cả kịch bản<select name="scenario">{% for k, v in scenarios.items() %}<option value="{{ k }}">{{ v[0] }}</option>{% endfor %}</select></label>
+      <label>Người nhận<input name="received_by" placeholder="Nguyễn Văn An"></label><button class="sec">Chạy kịch bản</button></form>
+    {% if p.history %}<ul class="h">{% for h in p.history|reverse %}<li>{{ h.at }} · {{ events[h.event][0] }} → <span class="{{ 'ok-t' if h.ok else 'bad-t' }}">HTTP {{ h.http }} · {{ h.msg }}</span></li>{% endfor %}</ul>{% endif %}
+  </div>{% else %}<p class="mut">Chưa có kiện nào. Hãy cấp mã ở bước 1, hoặc gửi sự kiện cho một mã có sẵn bên dưới.</p>{% endfor %}
+</div>
+
+<div class="card"><h2>Gửi cho một mã SPX bất kỳ</h2>
+  <form method="post" action="{{ url_for('send') }}" class="row"><label>Mã vận đơn SPX<input name="code" placeholder="SPXVN01234567" required></label>
+    <label>Sự kiện<select name="event">{% for k, v in events.items() %}<option value="{{ k }}">{{ v[0] }}</option>{% endfor %}</select></label>
+    <label>Người nhận<input name="received_by"></label><button>Gửi</button></form></div>
+<form method="post" action="{{ url_for('reset') }}" onsubmit="return confirm('Xóa toàn bộ kiện trong SPX giả lập?')"><button class="sec">Xóa dữ liệu SPX giả lập</button></form>
+</main></body></html>

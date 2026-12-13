@@ -1,0 +1,8 @@
+{
+  "recommendations": [
+    "ms-python.python",
+    "ms-python.vscode-pylance",
+    "cweijan.vscode-postgresql-client2",
+    "eamodio.gitlens"
+  ]
+}
