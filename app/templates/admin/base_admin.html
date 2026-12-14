@@ -1,0 +1,5 @@
+{% extends "layout.html" %}{% from "_macros.html" import nl with context %}
+{% set portal = 'admin' %}{% set home_url = url_for('admin.dashboard') %}{% set role_tag = 'Quản trị' %}{% set who_label = 'Quản trị viên' %}
+{% block nav %}{{ nl('admin.dashboard', 'Giám sát', 'grid') }}{{ nl('admin.shipments', 'Vận đơn', 'truck') }}{{ nl('admin.cod', 'Đối soát COD & phí SPX', 'wallet') }}{{ nl('admin.incidents', 'Sự cố', 'alert') }}{% endblock %}
+{% block userbox %}{% include "_userbox.html" %}{% endblock %}
+{% block footnote %}Khu vực nội bộ — chỉ dành cho quản trị viên.{% endblock %}

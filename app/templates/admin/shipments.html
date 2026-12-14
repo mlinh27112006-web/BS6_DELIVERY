@@ -1,0 +1,3 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Vận đơn — Quản trị viên{% endblock %}
+{% block body %}{% set list_ep = 'admin.shipments' %}{% set detail_ep = 'admin.shipment_detail' %}{% set list_title = 'Toàn bộ vận đơn' %}{% set list_sub = 'Giám sát vận đơn của mọi đơn hàng và đối tác SPX.' %}{% set show_cod = true %}{% include "_ship_list.html" %}{% endblock %}

@@ -1,0 +1,42 @@
+{% from "_macros.html" import badge, stepper, timeline, ico with context %}{% set s = v.s %}{% set full = v.level in ('owner', 'staff') %}
+<div class="card">
+  <div class="row" style="justify-content:space-between;align-items:flex-start">
+    <div><div class="mut" style="font-size:12px;font-weight:700;letter-spacing:.05em">MÃ VẬN ĐƠN</div>
+      <div class="row"><span class="code" id="tcode">{{ s.tracking_code }}</span><button type="button" class="sec copy" onclick="navigator.clipboard&&navigator.clipboard.writeText('{{ s.tracking_code }}');this.textContent='Đã sao chép'">{{ ico('copy') }}Sao chép</button></div></div>
+    {{ badge(s.status) }}
+  </div>
+  <div style="margin:22px 0 8px">{{ stepper(s.status) }}</div>
+  <div class="hl hl-{{ v.head[2] }}"><div><b>{{ v.head[0] }}</b>{% if v.head[1] %}<p>{{ v.head[1] }}</p>{% endif %}
+    {% if v.eta %}<p class="eta">{{ ico('clock') }}{{ v.eta }}</p>{% endif %}</div>
+    {% if s.carrier_tracking_no and s.status in ('SHIPPING','FAILED') %}<div class="hl-act"><button type="button" class="sec" onclick="navigator.clipboard&&navigator.clipboard.writeText('{{ s.carrier_tracking_no }}');this.textContent='Đã sao chép mã SPX'">{{ ico('copy') }}Sao chép mã SPX</button>
+      <a class="btn sec" target="_blank" rel="noopener" href="{{ spx_track_url }}">{{ ico('external') }}Mở trang SPX</a></div>{% endif %}</div>
+  <dl class="facts">
+    <div><dt>Đơn vị vận chuyển</dt><dd>SPX Express</dd></div>
+    <div><dt>Mã vận đơn SPX</dt><dd>{% if s.carrier_tracking_no %}{{ s.carrier_tracking_no }}{% else %}Chưa bàn giao{% endif %}</dd></div>
+    <div><dt>Bàn giao SPX</dt><dd>{{ s.handed_over_at|vdt }}</dd></div>
+    <div><dt>{{ 'Giao xong' if s.status != 'RETURNED' else 'Hoàn trả' }}</dt><dd>{{ (s.delivered_at if s.status != 'RETURNED' else s.returned_at)|vdt }}</dd></div>
+  </dl>
+</div>
+<div class="two">
+  <div class="card"><h2>Hành trình vận chuyển</h2>{{ timeline(v.logs) }}</div>
+  <div>
+    <div class="card"><h2>{{ ico('pin') }} Thông tin nhận hàng</h2>
+      {% if v.level == 'owner' %}
+        <div class="kv"><span class="mut">Người nhận</span><b>{{ s.receiver_name }}</b></div><div class="kv"><span class="mut">Điện thoại</span><b>{{ s.receiver_phone }}</b></div>
+        <div class="kv"><span class="mut">Địa chỉ</span><b style="text-align:right">{{ s.ship_street }}, {{ s.ship_ward }}, {{ s.ship_province }}</b></div>
+      {% else %}
+        <div class="kv"><span class="mut">Người nhận</span><b>{{ v.masked_name }}</b></div><div class="kv"><span class="mut">Điện thoại</span><b>{{ v.masked_phone }}</b></div>
+        <div class="kv"><span class="mut">Giao đến</span><b>{{ s.ship_province }}</b></div>
+        {% if not g.user %}<div class="note" style="margin-top:12px">{{ ico('lock') }}<span><a href="{{ url_for('public.customer_login') }}"><b>Đăng nhập</b></a> hoặc <a href="{{ url_for('public.register') }}"><b>đăng ký</b></a> bằng tài khoản chủ đơn để xem đủ địa chỉ và danh sách sách.</span></div>{% endif %}
+      {% endif %}
+    </div>
+    {% if v.level == 'owner' %}
+    <div class="card"><h2>{{ ico('wallet') }} Thanh toán</h2>
+      <div class="kv"><span class="mut">Gói giao hàng</span><b>{{ s.service }}</b></div><div class="kv"><span class="mut">Phí giao hàng</span><b>{{ money(s.shipping_fee) }}</b></div>
+      <div class="kv total"><span>Thu hộ khi nhận (COD)</span><span>{{ money(s.cod_amount) if s.cod_amount else '0 đ' }}</span></div>
+      {% if not s.cod_amount %}<p class="mut" style="margin:8px 0 0;font-size:13px">Đã thanh toán trực tuyến — không cần trả thêm khi nhận.</p>{% endif %}
+    </div>{% endif %}
+    {% if v.books %}<div class="card"><h2>{{ ico('book') }} Sách trong đơn</h2>
+      {% for i in v.books %}<div class="book"><div class="info"><b>{{ i.title }}</b><span class="mut">{{ i.author }} · SL {{ i.quantity }}</span></div><span class="price">{{ money(i.unit_price) }}</span></div>{% endfor %}</div>{% endif %}
+  </div>
+</div>
