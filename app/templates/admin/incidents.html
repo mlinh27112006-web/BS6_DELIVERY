@@ -1,0 +1,25 @@
+{% extends "admin/base_admin.html" %}
+{% from "_macros.html" import ico with context %}
+{% block title %}Sự cố vận chuyển — Quản trị viên{% endblock %}
+{% block body %}
+<div class="page-h"><div><h1>Sự cố vận chuyển &amp; bồi thường</h1>
+  <p>Kho báo sự cố → bạn gửi yêu cầu cho SPX → ghi nhận kết quả (SPX bồi thường bao nhiêu hoặc từ chối).</p></div></div>
+<div class="tabs">{% for k, l in [('', 'Tất cả')] + INCIDENT_STATUS_VI.items()|list %}<a href="{{ url_for('admin.incidents', f=k) }}" class="{{ 'on' if status == k }}">{{ l }} ({{ counts[k] }})</a>{% endfor %}</div>
+{% for i in rows %}<div class="card {{ 'urgent' if i.status in ('OPEN', 'CLAIMED') }}">
+  <div class="row" style="justify-content:space-between"><div><b>{{ INCIDENT_KINDS[i.kind] }}</b> · <a href="{{ url_for('admin.shipment_detail', sid=i.shipment_id) }}"><b>{{ i.tracking_code }}</b></a> <span class="mut">({{ i.carrier_tracking_no }}) · đơn #{{ i.order_id }} · {{ i.receiver_name }}</span></div>
+    <span class="chip late">{{ INCIDENT_STATUS_VI[i.status] }}</span></div>
+  <p style="margin:8px 0">{{ i.description }}</p>
+  <div class="mut" style="font-size:13px">Ghi nhận {{ i.created_at|vdt }} · Yêu cầu bồi thường <b>{{ money(i.claim_amount) }}</b>
+    {% if i.claimed_at %} · Gửi SPX {{ i.claimed_at|vdt }}{% endif %}
+    {% if i.status == 'RESOLVED' %} · SPX bồi thường <b>{{ money(i.compensation) }}</b> ({{ i.resolved_at|vdt }}){% elif i.status == 'REJECTED' %} · SPX từ chối ({{ i.resolved_at|vdt }}){% endif %}
+    {% if i.resolution_note %} · {{ i.resolution_note }}{% endif %}</div>
+  {% if i.status == 'OPEN' %}
+  <form method="post" action="{{ url_for('admin.incident_claim', iid=i.incident_id) }}" style="margin-top:12px"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Đã gửi yêu cầu cho SPX</button></form>
+  {% elif i.status == 'CLAIMED' %}
+  <form method="post" action="{{ url_for('admin.incident_resolve', iid=i.incident_id) }}" class="row" style="margin-top:12px"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <select name="outcome"><option value="RESOLVED">SPX đồng ý bồi thường</option><option value="REJECTED">SPX từ chối</option></select>
+    <input type="number" name="compensation" min="0" max="{{ i.claim_amount }}" value="{{ i.claim_amount }}" aria-label="Số tiền SPX bồi thường">
+    <input name="note" placeholder="Ghi chú (bắt buộc nếu từ chối)" maxlength="255" style="flex:1;min-width:200px"><button>Ghi nhận kết quả</button></form>
+  {% endif %}</div>
+{% else %}<div class="card" style="text-align:center;padding:40px"><div class="mut">{{ ico('check') }}</div><h2 style="margin-top:8px">Không có sự cố nào</h2></div>{% endfor %}
+{% endblock %}

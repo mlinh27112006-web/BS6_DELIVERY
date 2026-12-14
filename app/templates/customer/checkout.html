@@ -1,0 +1,52 @@
+{% extends "customer/base_customer.html" %}{% from "_macros.html" import cover, ico with context %}
+{% block title %}Đặt hàng — BookShop Giao Hàng{% endblock %}
+{% block body %}
+<div class="page-h"><div><h1>Đặt hàng</h1><p>Chọn sách, nhập nơi nhận và gói giao hàng. Mục có dấu <span class="req">*</span> là bắt buộc.</p></div></div>
+<div class="note" style="margin-bottom:16px">{{ ico('info') }}<span>Trang đặt hàng này chỉ <b>mô phỏng BS3 (Đặt hàng)</b> để BS6 có đơn mà tạo vận đơn. Khi ghép dự án sẽ dùng giao diện của nhóm BS3.</span></div>
+<form method="post" class="two" id="co"><input type="hidden" name="csrf" value="{{ csrf }}">
+  <div>
+    <div class="card"><h2>1. Chọn sách</h2>
+      {% for b in books %}<div class="book">{{ cover(b.book_id, b.title) }}
+        <div class="info"><b>{{ b.title }}</b><span class="mut">{{ b.author }} · {{ b.weight_g }} g</span></div>
+        <span class="price">{{ money(b.price) }}</span>
+        <span class="qty"><button type="button" data-d="-1" aria-label="Giảm">−</button><input type="number" min="0" name="qty_{{ b.book_id }}" value="0" data-price="{{ b.price }}" data-weight="{{ b.weight_g }}" aria-label="Số lượng {{ b.title }}"><button type="button" data-d="1" aria-label="Tăng">+</button></span></div>{% endfor %}
+    </div>
+    <div class="card"><h2>2. Thông tin người nhận</h2>
+      <div class="row" style="margin-bottom:14px"><div class="field"><label>Họ tên người nhận <span class="req">*</span></label><input name="name" value="{{ me.full_name }}" required maxlength="100"></div>
+        <div class="field"><label>Số điện thoại <span class="req">*</span></label><input name="phone" placeholder="0901234567" required maxlength="10" inputmode="numeric"><small>10 chữ số, bắt đầu bằng 0</small></div></div>
+      <div class="field" style="margin-bottom:14px"><label>Số nhà và tên đường <span class="req">*</span></label><input name="street" placeholder="Ví dụ: 12 Lê Lợi" required maxlength="200"></div>
+      <div class="row"><div class="field"><label>Xã/phường <span class="req">*</span></label><input name="ward" placeholder="Ví dụ: P. Bến Thành" required maxlength="100"></div>
+        <div class="field"><label>Tỉnh/thành phố <span class="req">*</span></label><input name="province" id="prov" placeholder="Ví dụ: TP.HCM" required maxlength="100"></div></div>
+    </div>
+    <div class="card"><h2>3. Giao hàng & thanh toán</h2>
+      <div class="choice" style="margin-bottom:14px">{% for k in services %}<label><input type="radio" name="service" value="{{ k }}" {{ 'checked' if loop.first }}><span>{{ k }}<small data-fee-for="{{ k }}">Phí tính theo cân nặng và nơi nhận</small></span></label>{% endfor %}</div>
+      <div class="choice"><label><input type="radio" name="payment_method" value="COD" checked><span>Thanh toán khi nhận (COD)<small>Trả tiền mặt cho shipper</small></span></label>
+        <label><input type="radio" name="payment_method" value="ONLINE"><span>Thanh toán trực tuyến<small>Thanh toán ngay khi đặt</small></span></label></div>
+    </div>
+  </div>
+  <div class="sticky"><div class="card"><h2>Tóm tắt đơn hàng</h2>
+    <div class="kv"><span class="mut">Số sách</span><b id="sn">0</b></div><div class="kv"><span class="mut">Khối lượng</span><b id="sw">0 kg</b></div><div class="kv"><span class="mut">Tạm tính</span><b id="ss">0 đ</b></div><div class="kv"><span class="mut">Phí giao hàng</span><b id="sf">0 đ</b></div>
+    <div class="kv total"><span>Tổng thanh toán</span><span id="st">0 đ</span></div>
+    <button class="lg" style="width:100%;margin-top:14px" id="go">Xác nhận đặt hàng</button>
+    <p class="mut" id="fh" style="font-size:12px;margin:10px 0 0"></p><p class="mut" style="font-size:12px;margin:10px 0 0">Bạn có thể hủy đơn hoặc đổi địa chỉ miễn là đơn chưa bàn giao cho SPX.</p></div></div>
+</form>
+<script>
+/* Trang dat hang chi la bo gia lap cua BS3. Phi giao hang do Module 6 tinh: GET /api/shipping/quote */
+(function(){var f=document.getElementById('co'),q=f.querySelectorAll('input[data-price]'),prov=document.getElementById('prov'),fees=null,err='',timer=null,seq=0;
+function vnd(n){return n.toLocaleString('vi-VN')+' đ'}
+function cart(){var s=0,n=0,w=0;q.forEach(function(i){var v=Math.max(parseInt(i.value)||0,0);s+=v*i.dataset.price;w+=v*i.dataset.weight;n+=v});return{s:s,n:n,w:w}}
+function render(){var c=cart(),r=f.querySelector('input[name=service]:checked'),fe=(fees&&r&&fees[r.value])||0;
+  f.querySelectorAll('[data-fee-for]').forEach(function(el){el.textContent=fees?('Phí '+vnd(fees[el.dataset.feeFor])):'Nhập sách và tỉnh/thành để tính phí'});
+  document.getElementById('sn').textContent=c.n;document.getElementById('sw').textContent=(c.w/1000).toLocaleString('vi-VN',{maximumFractionDigits:2})+' kg';
+  document.getElementById('ss').textContent=vnd(c.s);document.getElementById('sf').textContent=fees?vnd(fe):'—';document.getElementById('st').textContent=vnd(c.s+fe);
+  document.getElementById('fh').textContent=err||'Phí do hệ thống giao hàng tính theo cân nặng và nơi nhận.';
+  document.getElementById('go').disabled=!c.n||!!err}
+function ask(){var c=cart(),p=prov.value.trim(),id=++seq;fees=null;err='';
+  if(!c.n||!p){render();return}
+  fetch('/api/shipping/quote?weight_g='+c.w+'&province='+encodeURIComponent(p)).then(function(r){return r.json()}).then(function(d){
+    if(id!==seq)return;if(d.error){err=d.error}else{fees=d.fees}render()}).catch(function(){if(id===seq){err='Không tính được phí giao hàng, thử lại sau.';render()}})}
+function change(){render();clearTimeout(timer);timer=setTimeout(ask,250)}
+f.addEventListener('click',function(e){var b=e.target.closest('button[data-d]');if(!b)return;var i=b.parentNode.querySelector('input');i.value=Math.max((parseInt(i.value)||0)+parseInt(b.dataset.d),0);change()});
+f.addEventListener('input',change);f.addEventListener('change',render);render()})();
+</script>
+{% endblock %}

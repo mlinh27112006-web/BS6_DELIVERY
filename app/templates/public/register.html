@@ -1,0 +1,18 @@
+{% extends "public/base_public.html" %}{% from "_macros.html" import ico with context %}
+{% block title %}Đăng ký — BookShop Giao Hàng{% endblock %}
+{% block body %}
+<div class="auth">
+  <div class="side"><h2>Tạo tài khoản miễn phí</h2><p>Chỉ mất một phút để bắt đầu đặt sách.</p>
+    <ul><li>{{ ico('check') }}Đặt hàng nhanh, lưu lịch sử đơn</li><li>{{ ico('check') }}Tra cứu đầy đủ địa chỉ và danh sách sách</li><li>{{ ico('check') }}Hủy đơn khi chưa bàn giao</li></ul></div>
+  <div class="form"><h1>Đăng ký</h1><p class="lead">Các mục có dấu <span class="req">*</span> là bắt buộc.</p>
+    <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="field"><label>Họ và tên <span class="req">*</span></label><input name="full_name" value="{{ form.get('full_name', '') }}" placeholder="Ví dụ: Trần Minh Anh" required maxlength="100"></div>
+      <div class="row"><div class="field"><label>Tên đăng nhập <span class="req">*</span></label><input name="username" value="{{ form.get('username', '') }}" placeholder="3–30 ký tự" required maxlength="30" autocomplete="username"><small>Chữ, số hoặc dấu _</small></div>
+      <div class="field"><label>Số điện thoại <span class="req">*</span></label><input name="phone" value="{{ form.get('phone', '') }}" placeholder="0901234567" required maxlength="10" inputmode="numeric"><small>10 chữ số, bắt đầu bằng 0</small></div></div>
+      <div class="field"><label>Email (không bắt buộc)</label><input name="email" type="email" value="{{ form.get('email', '') }}" placeholder="email@example.com" maxlength="100"></div>
+      <div class="row"><div class="field"><label>Mật khẩu <span class="req">*</span></label><input name="password" type="password" placeholder="Ít nhất 6 ký tự" required minlength="6" autocomplete="new-password"></div>
+      <div class="field"><label>Nhập lại mật khẩu <span class="req">*</span></label><input name="confirm_password" type="password" placeholder="Nhập lại" required minlength="6" autocomplete="new-password"></div></div>
+      <button class="lg">Đăng ký tài khoản</button></form>
+    <p style="margin:18px 0 0;text-align:center">Đã có tài khoản? <a href="{{ url_for('public.customer_login') }}"><b>Đăng nhập</b></a></p></div>
+</div>
+{% endblock %}

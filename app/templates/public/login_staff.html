@@ -1,0 +1,15 @@
+{% extends "layout.html" %}{% from "_macros.html" import ico with context %}
+{% set portal = 'warehouse' %}{% set home_url = url_for('public.staff_login') %}{% set role_tag = 'Nội bộ' %}
+{% block title %}Đăng nhập nội bộ — BookShop Giao Hàng{% endblock %}
+{% block footnote %}Khu vực nội bộ — chỉ dành cho nhân viên kho vận và quản trị viên.{% endblock %}
+{% block body %}
+<div class="auth">
+  <div class="side"><h2>Hệ thống nội bộ</h2><p>Dành cho nhân viên kho vận và quản trị viên.</p>
+    <ul><li>{{ ico('package') }}Tạo vận đơn, bàn giao cho SPX</li><li>{{ ico('truck') }}Cập nhật hành trình giao hàng</li><li>{{ ico('wallet') }}Đối soát COD và phí vận chuyển</li></ul></div>
+  <div class="form"><h1>Đăng nhập nội bộ</h1><p class="lead">Dùng tài khoản nhân viên được cấp.</p>
+    <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="field"><label for="u">Tài khoản nhân viên <span class="req">*</span></label><input id="u" name="username" placeholder="Nhập tài khoản" required autofocus autocomplete="username"></div>
+      <div class="field"><label for="p">Mật khẩu <span class="req">*</span></label><input id="p" name="password" type="password" placeholder="Nhập mật khẩu" required autocomplete="current-password"></div>
+      <button class="lg">Đăng nhập</button></form></div>
+</div>
+{% endblock %}

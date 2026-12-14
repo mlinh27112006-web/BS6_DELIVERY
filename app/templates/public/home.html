@@ -1,0 +1,43 @@
+{% extends "public/base_public.html" %}{% from "_macros.html" import ico with context %}
+{% block title %}BookShop Giao Hàng — Đặt sách, theo dõi từng chặng giao hàng{% endblock %}
+{% block body %}
+<section class="hero">
+  <h1>Sách đến tay bạn, từng chặng đều theo dõi được.</h1>
+  <p>Đặt sách trực tuyến, giao bởi SPX Express. Nhập mã vận đơn để xem hành trình ngay — không cần đăng nhập.</p>
+  <form class="search" action="{{ url_for('public.track_public') }}" method="get">{{ ico('search') }}
+    <input name="code" placeholder="Nhập mã vận đơn, ví dụ BS6-K7M2Q9X4TP" autocomplete="off" aria-label="Mã vận đơn" required>
+    <button class="lg">Tra cứu</button></form>
+  <div class="ctas"><a class="btn" href="{{ url_for('public.register') }}" style="background:#fff;color:var(--pri-d)">Tạo tài khoản để đặt sách</a><a class="btn sec" href="{{ url_for('public.customer_login') }}">Đăng nhập</a></div>
+</section>
+
+<div class="feat">
+  <div class="card"><div class="ic">{{ ico('truck') }}</div><h3>Giao bởi SPX Express</h3><p class="mut">Mỗi đơn có mã vận đơn BS6 và mã SPX riêng, theo dõi được từ lúc đóng gói đến khi giao xong.</p></div>
+  <div class="card"><div class="ic">{{ ico('bell') }}</div><h3>Thông báo từng thay đổi</h3><p class="mut">Đơn được bàn giao, giao thất bại hay đã giao xong — bạn đều nhận được thông báo trong tài khoản.</p></div>
+  <div class="card"><div class="ic">{{ ico('wallet') }}</div><h3>Phí giao rõ ràng</h3><p class="mut">Phí tính theo cân nặng và nơi nhận, hiển thị ngay khi đặt hàng, không phụ phí ẩn.</p></div>
+  <div class="card"><div class="ic">{{ ico('shield') }}</div><h3>Riêng tư khi tra cứu</h3><p class="mut">Tên và số điện thoại người nhận được che một phần; chỉ chủ đơn mới xem đủ địa chỉ và danh sách sách.</p></div>
+</div>
+
+<div class="card"><h2 style="font-size:20px">Cách hoạt động</h2>
+  <ol class="how">
+    <li><b>Đặt sách</b><span>Chọn sách, nhập địa chỉ và gói giao hàng.</span></li>
+    <li><b>Kho chuẩn bị</b><span>Kho đóng gói và tạo vận đơn cho đơn của bạn.</span></li>
+    <li><b>Bàn giao SPX</b><span>Đơn được giao cho SPX và có mã vận chuyển.</span></li>
+    <li><b>Nhận hàng</b><span>Giao tối đa 3 lần; không thành công đơn sẽ được hoàn về kho.</span></li>
+  </ol></div>
+
+<div class="two">
+  <div class="card"><h2>Phí giao hàng</h2>
+    <table><tr><th>Gói</th><th>Cùng tỉnh ({{ shop_province }})</th><th>Khác tỉnh</th><th>Mỗi 500 g tiếp theo</th></tr>
+    {% for k, v in base.items() %}<tr><td><b>{{ k }}</b></td><td>{{ money(v[0]) }}</td><td>{{ money(v[1]) }}</td><td>+{{ money(extra[k]) }}</td></tr>{% endfor %}</table>
+    <p class="mut" style="margin:10px 0 0;font-size:14px">Giá áp dụng cho kiện đến 500 g; hệ thống tự tính theo cân nặng sách và tỉnh/thành bạn nhập khi đặt.</p></div>
+  <div class="card"><h2>Cần đổi ý?</h2>
+    <div class="note">{{ ico('info') }}<span>Bạn có thể <b>hủy đơn</b> hoặc <b>đổi thông tin nhận hàng</b> miễn là đơn chưa được bàn giao cho SPX.</span></div></div>
+</div>
+
+<div class="card"><h2>Câu hỏi thường gặp</h2>
+  <details><summary>Bao lâu thì nhận được hàng?</summary><p class="mut" style="margin:6px 0 12px">Thường 1–3 ngày nếu cùng tỉnh với shop, 3–5 ngày nếu khác tỉnh (gói Nhanh rút ngắn khoảng 1–2 ngày). Đây là ước tính; thời gian thực tế do SPX quyết định.</p></details>
+  <details><summary>Shipper gọi không được thì sao?</summary><p class="mut" style="margin:6px 0 12px">SPX sẽ giao lại, tối đa 3 lần. Bạn nhận thông báo mỗi lần giao chưa thành công; sau lần thứ 3 đơn được hoàn về shop.</p></details>
+  <details><summary>Tôi muốn đổi địa chỉ hoặc hủy đơn?</summary><p class="mut" style="margin:6px 0 12px">Làm được trong mục “Đơn của tôi” khi đơn còn ở trạng thái Đang chuẩn bị. Sau khi bàn giao cho SPX, đơn không đổi địa chỉ hay hủy trực tiếp được nữa.</p></details>
+  <details><summary>Mã vận đơn BS6 và mã SPX khác nhau thế nào?</summary><p class="mut" style="margin:6px 0 12px">Mã BS6 do shop cấp để tra cứu ngay trên web này. Mã SPX xuất hiện sau khi shop bàn giao đơn; bạn có thể dùng nó để tra trên trang của SPX.</p></details>
+</div>
+{% endblock %}
