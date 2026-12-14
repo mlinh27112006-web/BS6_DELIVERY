@@ -1,0 +1,6 @@
+{% from "_macros.html" import ico with context %}
+<div class="card"><h2>{{ ico('pin') }} Người nhận</h2>
+  <div class="kv"><span class="mut">Họ tên</span><b>{{ s.receiver_name }}</b></div><div class="kv"><span class="mut">Điện thoại</span><b>{{ s.receiver_phone }}</b></div>
+  <div class="kv"><span class="mut">Địa chỉ</span><b style="text-align:right">{{ s.ship_street }}, {{ s.ship_ward }}, {{ s.ship_province }}</b></div>
+  {% if s.received_by %}<div class="kv"><span class="mut">Người ký nhận</span><b>{{ s.received_by }}</b></div>{% endif %}</div>
+{% if not items_left %}{% include "_ship_items.html" %}{% endif %}

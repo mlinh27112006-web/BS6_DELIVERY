@@ -1,0 +1,27 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Phiếu gửi hàng ({{ labels|length }})</title>
+<style>
+@page{size:A6;margin:6mm}*{box-sizing:border-box}
+body{font:13px/1.45 "Be Vietnam Pro",Arial,sans-serif;color:#000;margin:0;padding:16px;background:#eee}
+.lb{width:105mm;min-height:148mm;margin:0 auto 14px;page-break-after:always;background:#fff;border:2px solid #000;padding:10px}
+.lb h1{font-size:15px;margin:0;display:flex;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:6px}
+.code{font:700 22px ui-monospace,Consolas,monospace;letter-spacing:.04em;text-align:center;margin:10px 0 2px}
+.spx{text-align:center;font:600 14px ui-monospace,Consolas,monospace;margin-bottom:8px}
+.box{border:1px solid #000;padding:6px 8px;margin-top:8px}.box small{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.05em}
+.cod{font-size:20px;font-weight:800;text-align:center}
+table{width:100%;border-collapse:collapse;font-size:12px}td,th{border-bottom:1px dotted #777;padding:3px 2px;text-align:left}th:last-child,td:last-child{text-align:right}
+.bar{text-align:center;margin:0 auto 14px;max-width:105mm}.bar button{font:inherit;padding:8px 18px;cursor:pointer}
+@media print{body{background:#fff;padding:0}.bar{display:none}.lb{border-width:1.5px}}
+</style></head><body>
+<div class="bar"><button onclick="window.print()">In {{ labels|length }} phiếu</button> <a href="{{ back }}">&larr; Quay lại</a></div>
+{% for d in labels %}{% set s = d.s %}{% set items = d['items'] %}{% set weight = d.weight %}
+<div class="lb">
+  <h1><span>{{ shop.name }}{% if shop.phone %} · {{ shop.phone }}{% endif %}</span><span>Giao qua {{ s.carrier }}</span></h1>
+  <div class="code">{{ s.tracking_code }}</div>
+  <div class="spx">{{ s.carrier_tracking_no or 'Mã SPX: (chưa bàn giao)' }}</div>
+  <div class="box"><small>Người nhận</small><b>{{ s.receiver_name }}</b> · {{ s.receiver_phone }}<br>{{ s.ship_street }}, {{ s.ship_ward }}, {{ s.ship_province }}</div>
+  <div class="box"><small>Thu hộ (COD)</small><div class="cod">{{ money(s.cod_amount) if s.cod_amount else 'ĐÃ THANH TOÁN — KHÔNG THU TIỀN' }}</div></div>
+  <div class="box"><small>Hàng trong kiện · tổng {{ '%.2f'|format(weight/1000) }} kg · đơn #{{ s.order_id }}</small>
+    <table><tr><th>Tên sách</th><th>SL</th></tr>{% for i in items %}<tr><td>{{ i.title }}</td><td>{{ i.quantity }}</td></tr>{% endfor %}</table></div>
+  <p style="font-size:10px;margin:8px 0 0">Hàng dễ hư hỏng do ẩm. Giao không thành công tối đa 3 lần, sau đó hoàn về kho.</p>
+</div>
+{% endfor %}</body></html>

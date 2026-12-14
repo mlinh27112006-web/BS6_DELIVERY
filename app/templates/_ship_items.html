@@ -1,0 +1,3 @@
+{% from "_macros.html" import ico with context %}
+<div class="card"><h2>{{ ico('book') }} {{ 'Sách cần đóng gói' if show_fin is not defined else 'Sách trong đơn' }}</h2>
+  {% for i in items %}<div class="book"><div class="info"><b>{{ i.title }}</b><span class="mut">Số lượng: {{ i.quantity }}</span></div><span class="price">{{ money(i.unit_price) }}</span></div>{% endfor %}</div>

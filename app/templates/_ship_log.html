@@ -1,0 +1,4 @@
+{% from "_macros.html" import badge with context %}
+<div class="card"><h2>Nhật ký thao tác & hành trình</h2>
+  <table><tr><th>Thời điểm</th><th>Trạng thái</th><th>Địa điểm</th><th>Ghi chú</th><th>Mã SPX</th><th>Người ghi</th></tr>
+  {% for l in logs %}<tr><td>{{ l.event_at|vdt }}</td><td>{{ badge(l.status) }}{% if l.visibility == 'INTERNAL' %} <span class="badge">nội bộ</span>{% endif %}</td><td>{{ l.location }}</td><td>{{ l.note or '' }}</td><td><code>{{ l.carrier_status or '—' }}</code></td><td>{{ l.full_name }}</td></tr>{% endfor %}</table></div>
