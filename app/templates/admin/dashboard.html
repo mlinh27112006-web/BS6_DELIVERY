@@ -1,0 +1,40 @@
+{% extends "admin/base_admin.html" %}
+{% from "_macros.html" import badge, ico with context %}
+{% block title %}Giám sát — Quản trị viên{% endblock %}
+{% block body %}
+<div class="page-h"><div><h1>Tổng quan giao hàng &amp; tiền thu hộ</h1>
+  <p>Theo dõi nhanh những gì cần xử lý với SPX: đơn trễ, giao lỗi, tiền COD chưa về và phí vận chuyển.</p></div>
+  <a class="btn sec" href="{{ url_for('admin.cod') }}">{{ ico('wallet') }}Đối soát COD &amp; phí</a></div>
+
+<div class="grid" style="margin-bottom:18px">
+  <a class="stat {{ 'hot' if m.cod_over }}" href="{{ url_for('admin.cod', f='pending') }}"><b>{{ money(m.cod_wait) }}</b><span>COD SPX đã thu, chưa chuyển về shop{% if m.cod_over %} · {{ m.cod_over|length }} đơn quá 7 ngày{% endif %}</span></a>
+  <a class="stat {{ 'hot' if m.cod_diff }}" href="{{ url_for('admin.cod', f='diff') }}"><b>{{ m.cod_diff }}</b><span>Khoản SPX chuyển bị lệch tiền</span></a>
+  <a class="stat" href="{{ url_for('admin.cod') }}"><b>{{ money(m.fee_unpaid) }}</b><span>Phí SPX shop còn phải trả{% if m.fee_missing %} · {{ m.fee_missing }} đơn chưa nhập phí{% endif %}</span></a>
+  <a class="stat {{ 'hot' if m.inc_open }}" href="{{ url_for('admin.incidents') }}"><b>{{ m.inc_open }}</b><span>Sự cố đang xử lý{% if m.claim_wait %} · chờ SPX bồi thường {{ money(m.claim_wait) }}{% endif %}</span></a>
+  <div class="stat"><b>{% if m.success_rate is not none %}{{ m.success_rate }}%{% else %}—{% endif %}</b><span>Tỷ lệ giao thành công (đã giao / đã giao + hoàn)</span></div>
+</div>
+
+<div class="card"><h2>Vận đơn theo trạng thái</h2>
+  <div class="grid">{% for st in statuses %}<a class="stat" href="{{ url_for('admin.shipments', status=st) }}"><b>{{ m.counts.get(st, 0) }}</b>{{ badge(st) }}</a>{% endfor %}</div></div>
+
+<div class="card {{ 'urgent' if m.late or m.failed }}"><h2>{{ ico('alert') }} Cần liên hệ SPX / khách</h2>
+  {% if m.late or m.failed %}
+  <table><tr><th>Vận đơn</th><th>Vấn đề</th><th>Người nhận</th><th>Cập nhật cuối</th><th></th></tr>
+  {% for s in m.failed %}<tr><td><b>{{ s.tracking_code }}</b><br><span class="mut">{{ s.carrier_tracking_no }}</span></td>
+    <td><span class="chip late">Giao thất bại lần {{ s.attempt_count }}/3</span></td><td>{{ s.receiver_name }}<br><span class="mut">{{ s.receiver_phone }}</span></td>
+    <td>{{ s.last_update_at|ago }}</td><td><a class="btn sec" href="{{ url_for('admin.shipment_detail', sid=s.shipment_id) }}">Xem</a></td></tr>{% endfor %}
+  {% for s in m.late %}<tr><td><b>{{ s.tracking_code }}</b><br><span class="mut">{{ s.carrier_tracking_no }}</span></td>
+    <td><span class="chip late">{{ ico('clock') }}Đang giao quá 5 ngày</span></td><td>{{ s.receiver_name }}<br><span class="mut">{{ s.receiver_phone }}</span></td>
+    <td>Bàn giao {{ s.handed_over_at|ago }}</td><td><a class="btn sec" href="{{ url_for('admin.shipment_detail', sid=s.shipment_id) }}">Xem</a></td></tr>{% endfor %}</table>
+  {% else %}<p class="mut" style="margin:0">Không có vận đơn trễ hay giao lỗi. 🎉</p>{% endif %}</div>
+
+{% if m.cod_over %}<div class="card urgent"><h2>{{ ico('wallet') }} SPX chưa chuyển tiền COD quá 7 ngày</h2>
+  <table><tr><th>Vận đơn</th><th>Tiền thu hộ</th><th>Giao lúc</th><th></th></tr>
+  {% for s in m.cod_over %}<tr><td><b>{{ s.tracking_code }}</b></td><td>{{ money(s.cod_amount) }}</td><td>{{ s.delivered_at|vdt }} ({{ s.delivered_at|ago }})</td>
+    <td><a class="btn sec" href="{{ url_for('admin.shipment_detail', sid=s.shipment_id) }}">Xem</a></td></tr>{% endfor %}</table></div>{% endif %}
+
+<div class="card"><h2>Đơn đang chờ kho tạo vận đơn <span class="mut">({{ pending|length }})</span></h2>
+  <table><tr><th>Đơn</th><th>Khách</th><th>Giao đến</th><th>Thanh toán</th><th>Tổng</th><th>Chờ</th></tr>
+  {% for o in pending %}<tr><td>#{{ o.order_id }}</td><td>{{ o.customer }}</td><td>{{ o.ship_ward }}, {{ o.ship_province }}</td><td>{{ 'COD' if o.payment_method == 'COD' else 'Đã trả online' }}</td><td>{{ money(o.grand_total) }}</td><td>{{ o.created_at|ago }}</td></tr>
+  {% else %}<tr><td colspan="6" class="mut">Kho đã tạo vận đơn cho mọi đơn đã xác nhận.</td></tr>{% endfor %}</table></div>
+{% endblock %}

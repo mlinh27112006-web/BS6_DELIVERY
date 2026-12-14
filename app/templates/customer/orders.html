@@ -1,0 +1,65 @@
+{% extends "customer/base_customer.html" %}{% from "_macros.html" import badge, stepper, ico with context %}
+{% block title %}Đơn hàng của tôi — BookShop Giao Hàng{% endblock %}
+{% block body %}
+<div class="page-h"><div><h1>Đơn hàng của tôi</h1><p>Theo dõi giao hàng, hủy đơn hoặc đổi địa chỉ khi đơn còn ở trạng thái <b>Đang chuẩn bị</b>.</p></div>
+  <a class="btn" href="{{ url_for('customer.checkout') }}">{{ ico('plus') }}Đặt hàng mới</a></div>
+<div class="tabs" id="tabs"><a href="#" class="on" data-g="all">Tất cả ({{ rows|length }})</a><a href="#" data-g="processing">Đang xử lý</a><a href="#" data-g="shipping">Đang giao</a><a href="#" data-g="done">Đã giao</a><a href="#" data-g="closed">Đã hủy / hoàn</a></div>
+{% for o in rows %}
+{% set st = o.ship_status or ('CANCELLED' if o.order_status == 'CANCELLED' else 'ORDERED') %}
+{% set grp = {'ORDERED':'processing','PREPARING':'processing','SHIPPING':'shipping','FAILED':'shipping','DELIVERED':'done','RETURNED':'closed','CANCELLED':'closed'}[st] %}
+<div class="order" data-g="{{ grp }}">
+  <div class="order-h"><span><b>Đơn #{{ o.order_id }}</b> <span class="mut">· {{ o.created_at|vdt }}</span></span>
+    {% if o.ship_status %}{{ badge(o.ship_status) }}{% elif st == 'CANCELLED' %}<span class="badge b-CANCELLED">Đơn đã hủy</span>{% else %}<span class="badge b-PREPARING">Chờ kho tạo vận đơn</span>{% endif %}</div>
+  <div class="order-b">
+    <div>{{ stepper(st, true) }}</div>
+    <div>
+      <div class="kv"><span class="mut">Gói giao hàng</span><b>{{ o.service }}</b></div>
+      <div class="kv"><span class="mut">Thanh toán</span><b>{{ 'Thu hộ (COD)' if o.payment_method == 'COD' else 'Đã thanh toán' }}</b></div>
+      <div class="kv total"><span>Tổng cộng</span><span>{{ money(o.grand_total) }}</span></div>
+    </div>
+  </div>
+  <div class="order-f">
+    <span>{% if o.tracking_code %}Mã vận đơn: <a href="{{ url_for('customer.track', code=o.tracking_code) }}"><b class="code" style="font-size:15px">{{ o.tracking_code }}</b></a>{% else %}<span class="mut">Chưa có mã vận đơn</span>{% endif %}</span>
+    <span class="row">
+      {% if o.tracking_code %}<a class="btn sec" href="{{ url_for('customer.track', code=o.tracking_code) }}">{{ ico('truck') }}Theo dõi</a>{% endif %}
+    </span>
+  </div>
+  {% if (not o.shipment_id and o.order_status == 'CONFIRMED') or o.ship_status == 'PREPARING' %}
+  <div class="order-f" style="background:var(--soft);display:block">
+    <form method="post" action="{{ url_for('customer.cancel_order', oid=o.order_id) }}" onsubmit="return submitCancelForm(this)" class="row">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <select name="reason_choice" required onchange="toggleCancelReason(this)">
+        <option value="">Chọn lý do hủy đơn…</option>{% for r in cancel_reasons %}<option value="{{ r }}">{{ r }}</option>{% endfor %}<option value="OTHER">Lý do khác (tự nhập)…</option>
+      </select>
+      <input name="reason" class="custom-reason" placeholder="Nhập lý do hủy của bạn" maxlength="255" style="display:none;min-width:240px">
+      <button class="dng">Hủy đơn</button>
+    </form>
+    {% if o.ship_status == 'PREPARING' %}
+    <details style="margin-top:10px"><summary>Đổi người nhận / địa chỉ giao hàng</summary>
+      <form method="post" action="{{ url_for('customer.change_address', sid=o.shipment_id) }}" style="margin-top:10px">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <div class="row"><input name="name" value="{{ o.receiver_name }}" required placeholder="Người nhận"><input name="phone" value="{{ o.receiver_phone }}" required maxlength="10" placeholder="SĐT 10 số">
+          <input name="street" value="{{ o.ship_street }}" required placeholder="Số nhà, đường"><input name="ward" value="{{ o.ship_ward }}" required placeholder="Phường/xã"><input type="hidden" name="province" value="{{ o.ship_province }}"><button class="sec">Lưu địa chỉ</button></div>
+        <span class="mut" style="font-size:12px">Giữ nguyên tỉnh/thành phố: {{ o.ship_province }}</span>
+      </form></details>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% else %}
+<div class="card" style="text-align:center;padding:48px"><div class="mut">{{ ico('package') }}</div><h2 style="margin-top:8px">Bạn chưa có đơn hàng nào</h2><p class="lead">Chọn vài cuốn sách và đặt đơn đầu tiên của bạn.</p><a class="btn" href="{{ url_for('customer.checkout') }}">Đặt hàng ngay</a></div>
+{% endfor %}
+<p class="mut" id="none" style="display:none;text-align:center">Không có đơn nào trong mục này.</p>
+<script>
+document.querySelectorAll('#tabs a').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();
+  document.querySelectorAll('#tabs a').forEach(function(x){x.classList.remove('on')});a.classList.add('on');var n=0;
+  document.querySelectorAll('.order').forEach(function(o){var show=a.dataset.g==='all'||o.dataset.g===a.dataset.g;o.style.display=show?'':'none';if(show)n++});
+  document.getElementById('none').style.display=n?'none':'block'})});
+function toggleCancelReason(sel){var f=sel.closest('form'),i=f.querySelector('.custom-reason');
+  if(sel.value==='OTHER'){i.style.display='inline-block';i.required=true;i.focus()}else{i.style.display='none';i.required=false;i.value=''}}
+function submitCancelForm(f){var s=f.querySelector('select[name="reason_choice"]'),i=f.querySelector('.custom-reason');
+  if(!s.value){alert('Vui lòng chọn lý do hủy đơn.');s.focus();return false}
+  if(s.value==='OTHER'&&!i.value.trim()){alert('Vui lòng nhập lý do hủy đơn của bạn.');i.focus();return false}
+  return confirm('Xác nhận hủy đơn hàng này?')}
+</script>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "admin/base_admin.html" %}
+{% from "_macros.html" import ico with context %}{% block title %}Đối soát COD & Phí SPX — Quản trị viên{% endblock %}
+{% block body %}
+<div class="page-h"><div><h1>Đối soát tiền thu hộ COD &amp; phí SPX</h1>
+  <p>SPX phải chuyển = tiền thu hộ COD, trừ phí SPX nếu hai bên thỏa thuận trừ thẳng vào COD.</p></div>
+  <a class="btn sec" href="{{ url_for('admin.cod_csv', f=mode) }}">{{ ico('download') }}Tải CSV (Excel)</a></div>
+<div class="tabs">
+  {% for k, l in [('', 'Tất cả'), ('pending', 'Chưa chuyển tiền'), ('diff', 'Lệch tiền'), ('done', 'Đã khớp')] %}<a href="{{ url_for('admin.cod', f=k) }}" class="{{ 'on' if mode == k }}">{{ l }} ({{ counts[k] }})</a>{% endfor %}</div>
+<div class="grid" style="margin-bottom:18px">
+  <div class="stat"><b>{{ money(total.cod) }}</b><span>Tiền thu hộ (đang lọc)</span></div>
+  <div class="stat"><b>{{ money(total.expected) }}</b><span>SPX phải chuyển</span></div>
+  <div class="stat"><b>{{ money(total.got) }}</b><span>SPX đã chuyển</span></div></div>
+<div class="card">
+  <table>
+    <tr><th>Vận đơn</th><th>Thu hộ COD</th><th>SPX phải chuyển</th><th>SPX đã chuyển</th><th>Chênh lệch</th><th>Phí SPX</th><th>Nghiệp vụ đối soát</th></tr>
+    {% for r in rows %}
+    <tr>
+      <td><a href="{{ url_for('admin.shipment_detail', sid=r.shipment_id) }}"><b>{{ r.tracking_code }}</b></a><br><span class="mut">Giao {{ r.delivered_at|vdt }}</span></td>
+      <td>{{ money(r.cod_amount) }}</td>
+      <td><b>{{ money(r.expected_remit) }}</b></td>
+      <td>{% if r.cod_remitted %}{{ money(r.remitted_amount) }}<br><span class="mut">Ngày {{ r.remitted_at|vday }}</span>{% else %}<span class="warn">Chưa chuyển</span>{% endif %}</td>
+      <td>{% if r.difference is not none %}<span class="{{ 'warn' if r.difference != 0 }}">{{ money(r.difference) if r.difference >= 0 else '-' ~ money(-r.difference) }}</span>{% else %}—{% endif %}</td>
+      <td>{{ money(r.carrier_fee) if r.carrier_fee is not none else '—' }}<br><span class="mut">{{ SET_VI[r.fee_settlement] }} · {{ FEE_VI[r.fee_status] }}</span></td>
+      <td>
+        {% if r.fee_status == 'UNPAID' %}
+          <form method="post" action="{{ url_for('admin.fee', sid=r.shipment_id) }}" class="row" style="margin-bottom:6px">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <input type="number" name="fee" min="0" placeholder="Phí SPX">
+            <button class="sec">Lưu phí</button>
+          </form>
+          {% if r.fee_settlement == 'MONTHLY_TRANSFER' and r.carrier_fee is not none %}
+          <form method="post" action="{{ url_for('admin.fee_paid', sid=r.shipment_id) }}" style="margin-bottom:6px">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <button class="sec">Xác nhận đã trả phí</button>
+          </form>
+          {% endif %}
+        {% endif %}
+        {% if not r.cod_remitted %}
+          <form method="post" action="{{ url_for('admin.remit', sid=r.shipment_id) }}" class="row">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <input type="number" name="amount" min="0" value="{{ r.expected_remit }}">
+            <input type="date" name="remitted_at" required>
+            <button>Ghi nhận tiền SPX chuyển</button>
+          </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% else %}<tr><td colspan="7" class="mut">Chưa có vận đơn COD nào đã giao thành công cần đối soát.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

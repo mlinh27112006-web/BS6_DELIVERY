@@ -1,0 +1,23 @@
+{% extends "admin/base_admin.html" %}{% from "_macros.html" import ico with context %}
+{% block title %}{{ s.tracking_code }} — Giám sát quản trị{% include "_incidents.html" %}
+{% include "_ship_log.html" %}
+{% endblock %}
+{% block body %}{% set list_ep = 'admin.shipments' %}{% set show_fin = true %}{% set items_left = true %}{% include "_ship_head.html" %}
+<div class="two"><div>
+{% if s.status == 'PREPARING' %}<div class="card"><h2>Can thiệp của quản trị</h2><p class="hint" style="margin:0 0 12px">Chỉ thực hiện được khi vận đơn chưa bàn giao cho SPX.</p>
+  <details open><summary>Sửa thông tin nhận hàng (cùng tỉnh/thành)</summary>
+  <form method="post" action="{{ url_for('admin.address', sid=s.shipment_id) }}" class="row" style="margin-top:10px"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <input name="name" value="{{ s.receiver_name }}" required><input name="phone" value="{{ s.receiver_phone }}" required maxlength="10"><input name="street" value="{{ s.ship_street }}" required><input name="ward" value="{{ s.ship_ward }}" required><input type="hidden" name="province" value="{{ s.ship_province }}"><button class="sec">Lưu</button></form></details>
+  <hr class="divider"><form method="post" action="{{ url_for('admin.cancel', sid=s.shipment_id) }}" class="row"><input type="hidden" name="csrf" value="{{ csrf }}"><input name="reason" placeholder="Lý do hủy vận đơn" required maxlength="255" style="flex:1;min-width:230px"><button class="dng">Hủy vận đơn</button></form></div>
+{% else %}<div class="note" style="margin-bottom:18px">{{ ico('info') }}<span>Vận đơn đã {{ 'bàn giao cho SPX' if s.status in ('SHIPPING','FAILED') else 'kết thúc' }} — quản trị chỉ theo dõi. Thao tác hành trình do nhân viên kho ghi nhận.</span></div>{% endif %}
+{% include "_ship_items.html" %}</div>
+<div>{% include "_ship_side.html" %}
+<div class="card"><h2>{{ ico('wallet') }} Tài chính</h2>
+  <div class="kv"><span class="mut">Phí giao thu khách</span><b>{{ money(s.shipping_fee) }}</b></div>
+  <div class="kv"><span class="mut">Thu hộ COD</span><b>{{ money(s.cod_amount) }}</b></div>
+  <div class="kv"><span class="mut">Trạng thái COD</span><b>{% if s.cod_remitted %}SPX đã chuyển {{ money(s.remitted_amount) }} ({{ s.remitted_at|vday }}){% elif s.cod_collected %}Đã thu, chờ SPX chuyển{% else %}Chưa thu{% endif %}</b></div>
+  <div class="kv"><span class="mut">Phí SPX</span><b>{{ money(s.carrier_fee) if s.carrier_fee is not none else 'Chưa nhập' }}</b></div>
+  <div class="kv"><span class="mut">Cách thanh toán phí</span><b>{{ 'Trừ vào COD' if s.fee_settlement == 'NET_FROM_COD' else 'Chuyển khoản tháng' }} · {{ {'UNPAID':'Chưa trả','NETTED':'Đã trừ','PAID':'Đã trả'}[s.fee_status] }}</b></div>
+  {% if s.cod_collected or s.payment_method == 'COD' and s.status == 'DELIVERED' %}<a class="btn sec" style="margin-top:12px;width:100%" href="{{ url_for('admin.cod') }}">Đi tới đối soát COD &rarr;</a>{% endif %}</div></div></div>
+{% include "_ship_log.html" %}
+{% endblock %}
