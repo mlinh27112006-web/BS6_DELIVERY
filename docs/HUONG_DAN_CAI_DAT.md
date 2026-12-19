@@ -147,6 +147,8 @@ trong `sql/pg/02_schema.sql` (chặn cứng ở CSDL kể cả khi ai đó sửa
 | `ModuleNotFoundError: flask` hoặc `psycopg2` | Chưa kích hoạt `.venv` hoặc chưa `pip install -r requirements.txt` |
 | `pip install psycopg2-binary` lỗi | Cập nhật pip, dùng Python 3.12 64-bit; không dùng bản `psycopg2` (không binary) |
 | Đăng nhập báo sai mật khẩu | Chưa chạy `python manage.py initdb`; mật khẩu demo là `demo123` |
+| Trang báo 500 sau khi lấy mã nguồn mới | Chạy `python manage.py upgradedb` (thêm bảng còn thiếu, không mất dữ liệu) rồi tải lại trang |
+| Bị văng khỏi tài khoản, báo "Thiếu hoặc sai mã CSRF" | Xóa cookie của `127.0.0.1` một lần (bản mới dùng cookie riêng `bs6_session` nên không còn đụng ứng dụng Flask khác) |
 | Cổng 5000 đang bận | Đóng chương trình đang dùng cổng, hoặc đổi `app.run(port=5001)` trong `run.py` |
 | `git push` bị từ chối | Dùng Personal Access Token thay mật khẩu; kiểm tra tên repository trong `git remote -v` |
 

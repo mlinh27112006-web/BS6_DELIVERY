@@ -22,6 +22,16 @@ def login_required(*roles):
     return deco
 
 
+def start_session(uid=None):
+    """Doi phien dang nhap (dang nhap, dang xuat) nhung GIU ma CSRF: cac tab khac dang mo cung trinh duyet
+    van gui form duoc, khong bi loi 400 chi vi tab kia vua dang nhap hoac dang xuat."""
+    csrf = session.get('csrf') or secrets.token_hex(16)
+    session.clear()
+    session['csrf'] = csrf
+    if uid is not None:
+        session['uid'] = uid
+
+
 def csrf_ok():
     return secrets.compare_digest(request.form.get('csrf', ''), session.get('csrf', ''))
 

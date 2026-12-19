@@ -1,0 +1,12 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Vận đơn{% endblock %} · BS6 Nhân viên</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head><body>
+<div class="shell"><aside class="side"><div class="brand">BS6 Giao hàng<small>Cổng nhân viên · SPX</small></div>
+<nav><div class="grp">Vận hành</div>
+<a href="{{ url_for('handover_page') }}" class="{{ 'on' if request.endpoint=='handover_page' }}">Bàn giao cho SPX</a>
+<a href="{{ url_for('staff') }}" class="{{ 'on' if request.endpoint in ('staff','shipment') }}">Danh sách vận đơn</a>
+<div class="grp">Tài chính &amp; thông báo</div><a href="{{ url_for('reconcile') }}" class="{{ 'on' if request.endpoint=='reconcile' }}">Đối soát COD &amp; cước</a>
+<a href="{{ url_for('outbox') }}" class="{{ 'on' if request.endpoint=='outbox' }}">Email gửi khách</a><div class="grp">Tiện ích</div><a href="{{ url_for('track') }}" target="_blank" rel="noopener">Trang tra cứu của khách ↗</a></nav><div class="ver">Phiên bản {{ VERSION }}</div></aside>
+<div class="content"><header class="topbar"><form class="scan" method="get" action="{{ url_for('scan') }}"><input name="code" placeholder="Quét hoặc nhập mã BS6 / mã SPX / SĐT rồi Enter" autocomplete="off"></form>
+<div class="who"><span><b>{{ session.user.name }}</b> · {{ 'Quản trị' if session.user.role=='ADMIN' else 'Nhân viên kho' }}</span>
+<form method="post" action="{{ url_for('logout') }}"><button class="ghost sm">Đăng xuất</button></form></div></header>
+<main class="main">{% for cat,m in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}{% block body %}{% endblock %}</main></div></div></body></html>

@@ -2,31 +2,33 @@
 {% block title %}{{ s.tracking_code }} — Xử lý kho{% endblock %}
 {% block body %}{% set list_ep = 'warehouse.shipments' %}{% include "_ship_head.html" %}
 <div class="two"><div>
-<div class="card"><div class="panel-h" style="justify-content:space-between"><h2>Thao tác của kho</h2><a class="btn sec" target="_blank" href="{{ url_for('warehouse.label', sid=s.shipment_id) }}">{{ ico('package') }}In phiếu gửi hàng</a></div>
+<div class="card"><div class="panel-h" style="justify-content:space-between"><h2>Thao tác của kho</h2></div>
 {% if s.status == 'PREPARING' %}
-  <h3>Bàn giao cho SPX</h3>
+  <h3>Gửi đơn cho SPX</h3>
   <form method="post" action="{{ url_for('warehouse.handover', sid=s.shipment_id) }}" class="row">
-    <input type="hidden" name="csrf" value="{{ csrf }}"><input id="spxNoInput" name="carrier_tracking_no" placeholder="Mã SPX (8–30 ký tự chữ hoa/số)" required maxlength="30" style="flex:1;min-width:230px">
-    {% if demo_mode %}<button type="button" class="sec" onclick="genSpxCode()">Tạo mã SPX demo</button>{% endif %}<button>{{ ico('truck') }}Bàn giao</button></form>
-  <p class="hint">Nhập mã vận đơn do SPX cấp (in trên phiếu của SPX). Sau khi bàn giao không thể hủy hay đổi địa chỉ.{% if demo_mode %} Chế độ demo: có thể dùng nút tạo mã giả để thử.{% endif %}</p>
+    <input type="hidden" name="csrf" value="{{ csrf }}"><button>{{ ico('truck') }}Gửi đơn cho SPX</button></form>
+  <p class="hint">Hệ thống gửi thông tin người nhận và tiền thu hộ cho SPX, SPX trả về mã vận đơn. Sau đó giao kiện cho shipper SPX. Sau khi gửi không thể hủy hay đổi địa chỉ.</p>
+  <details style="margin-top:6px"><summary>Chưa kết nối được SPX? Nhập mã vận đơn thủ công</summary>
+    <form method="post" action="{{ url_for('warehouse.handover', sid=s.shipment_id) }}" class="row" style="margin-top:10px"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <input name="carrier_tracking_no" required maxlength="30" style="flex:1;min-width:230px" aria-label="Mã vận đơn SPX"><button class="sec">Bàn giao</button></form></details>
   <hr class="divider"><details><summary>Sửa thông tin người nhận (cùng tỉnh/thành)</summary>
   <form method="post" action="{{ url_for('warehouse.address', sid=s.shipment_id) }}" class="row" style="margin-top:10px"><input type="hidden" name="csrf" value="{{ csrf }}">
     <input name="name" value="{{ s.receiver_name }}" required><input name="phone" value="{{ s.receiver_phone }}" required maxlength="10"><input name="street" value="{{ s.ship_street }}" required><input name="ward" value="{{ s.ship_ward }}" required><input type="hidden" name="province" value="{{ s.ship_province }}"><button class="sec">Lưu thay đổi</button></form></details>
   <details style="margin-top:8px"><summary style="color:var(--err)">Hủy vận đơn</summary>
-  <form method="post" action="{{ url_for('warehouse.cancel', sid=s.shipment_id) }}" class="row" style="margin-top:10px"><input type="hidden" name="csrf" value="{{ csrf }}"><input name="reason" placeholder="Lý do hủy vận đơn" required maxlength="255" style="flex:1;min-width:230px"><button class="dng">Xác nhận hủy</button></form></details>
+  <form method="post" action="{{ url_for('warehouse.cancel', sid=s.shipment_id) }}" class="row" style="margin-top:10px"><input type="hidden" name="csrf" value="{{ csrf }}"><input name="reason" required maxlength="255" style="flex:1;min-width:230px"><button class="dng">Xác nhận hủy</button></form></details>
 {% elif s.status in ('SHIPPING', 'FAILED') %}
   <div class="note" style="margin-bottom:12px">{{ ico('info') }}<span>Đơn đang do SPX vận chuyển. Trạng thái sẽ tự cập nhật khi SPX gửi sự kiện. Chỉ ghi tay nếu SPX báo qua điện thoại/Zalo hoặc chưa kết nối tự động.</span></div>
   <details {{ 'open' if s.status == 'FAILED' }}><summary><b>Ghi nhận sự kiện thủ công</b></summary>
   <form method="post" action="{{ url_for('warehouse.event', sid=s.shipment_id) }}" id="ev"><input type="hidden" name="csrf" value="{{ csrf }}">
-    {% if demo_mode %}<p class="hint" style="margin:10px 0">Để thử luồng tự động, mở app <a href="{{ spx_sim_url }}" target="_blank" rel="noopener">SPX giả lập</a> (chạy riêng) và gửi sự kiện cho mã SPX của đơn này.</p>{% endif %}
+    {% if demo_mode %}<p class="hint" style="margin:10px 0">Để thử luồng tự động, mở trang <a href="{{ url_for('spx.index') }}" target="_blank" rel="noopener">SPX giả lập</a>, vận đơn này đã có sẵn ở đó để gửi sự kiện.</p>{% endif %}
     <div class="opts"><label><input type="radio" name="to" value="" checked data-cs="IN_TRANSIT">Chỉ thêm hành trình</label>
     {% if s.status == 'SHIPPING' %}<label><input type="radio" name="to" value="DELIVERED" data-cs="DELIVERED">Đã giao</label><label><input type="radio" name="to" value="FAILED" data-cs="DELIVERY_FAILED">Giao thất bại</label>
     {% else %}<label><input type="radio" name="to" value="SHIPPING" data-cs="OUT_FOR_DELIVERY">Giao lại</label>{% endif %}
     <label><input type="radio" name="to" value="RETURNED" data-cs="RETURNED">Hoàn trả về kho</label></div>
     <div class="row"><div class="field"><label>Mã trạng thái SPX <span class="req">*</span></label><input name="carrier_status" id="cs" list="csl" value="IN_TRANSIT" required><datalist id="csl"><option>IN_TRANSIT<option>OUT_FOR_DELIVERY<option>DELIVERY_FAILED<option>DELIVERED<option>RETURNED</datalist></div>
-      <div class="field"><label>Địa điểm</label><input name="location" placeholder="Ví dụ: Đà Nẵng"></div><div class="field"><label>Thời điểm</label><input type="datetime-local" name="event_at"><small>Để trống = bây giờ</small></div></div>
-    <div class="row" style="margin-top:12px"><div class="field"><label id="nl">Ghi chú</label><input name="note" id="note" placeholder="Ghi chú"></div>
-      <div class="field" id="rb" style="display:none"><label>Người ký nhận <span class="req">*</span></label><input name="received_by" placeholder="Tên người nhận hàng"></div></div>
+      <div class="field"><label>Địa điểm</label><input name="location"></div><div class="field"><label>Thời điểm</label><input type="datetime-local" name="event_at"><small>Để trống = bây giờ</small></div></div>
+    <div class="row" style="margin-top:12px"><div class="field"><label id="nl">Ghi chú</label><input name="note" id="note"></div>
+      <div class="field" id="rb" style="display:none"><label>Người ký nhận <span class="req">*</span></label><input name="received_by"></div></div>
     <p style="margin:14px 0 0"><button>Ghi sự kiện SPX</button></p></form></details>
   <script>(function(){var f=document.getElementById('ev');function u(){var r=f.querySelector('input[name=to]:checked');document.getElementById('cs').value=r.dataset.cs;
     document.getElementById('rb').style.display=r.value==='DELIVERED'?'':'none';var fail=r.value==='FAILED';document.getElementById('note').required=fail;
@@ -42,9 +44,8 @@
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <div class="row"><div class="field"><label>Loại sự cố <span class="req">*</span></label><select name="kind" required>{% for k, v in kinds.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
       <div class="field"><label>Yêu cầu SPX bồi thường (đ)</label><input type="number" name="claim_amount" min="0" max="{{ goods_total }}" value="{{ goods_total }}"><small>Tối đa bằng giá trị đơn hàng</small></div></div>
-    <div class="field" style="margin-top:12px"><label>Mô tả <span class="req">*</span></label><input name="description" required maxlength="500" placeholder="Ví dụ: SPX báo mất kiện tại bưu cục, quá 7 ngày không có cập nhật"></div>
+    <div class="field" style="margin-top:12px"><label>Mô tả <span class="req">*</span></label><input name="description" required maxlength="500"></div>
     <p style="margin:14px 0 0"><button class="dng">Ghi nhận sự cố</button></p></form></details></div>
 {% endif %}
 {% include "_ship_log.html" %}
-<script>function genSpxCode(){var c='0123456789ABCDEFGHJKLMNPQRSTUVWXYZ',x='SPXVN';for(var i=0;i<8;i++)x+=c[Math.floor(Math.random()*c.length)];var n=document.getElementById('spxNoInput');if(n){n.value=x;n.focus()}}</script>
 {% endblock %}

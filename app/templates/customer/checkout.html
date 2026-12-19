@@ -13,10 +13,10 @@
     </div>
     <div class="card"><h2>2. Thông tin người nhận</h2>
       <div class="row" style="margin-bottom:14px"><div class="field"><label>Họ tên người nhận <span class="req">*</span></label><input name="name" value="{{ me.full_name }}" required maxlength="100"></div>
-        <div class="field"><label>Số điện thoại <span class="req">*</span></label><input name="phone" placeholder="0901234567" required maxlength="10" inputmode="numeric"><small>10 chữ số, bắt đầu bằng 0</small></div></div>
-      <div class="field" style="margin-bottom:14px"><label>Số nhà và tên đường <span class="req">*</span></label><input name="street" placeholder="Ví dụ: 12 Lê Lợi" required maxlength="200"></div>
-      <div class="row"><div class="field"><label>Xã/phường <span class="req">*</span></label><input name="ward" placeholder="Ví dụ: P. Bến Thành" required maxlength="100"></div>
-        <div class="field"><label>Tỉnh/thành phố <span class="req">*</span></label><input name="province" id="prov" placeholder="Ví dụ: TP.HCM" required maxlength="100"></div></div>
+        <div class="field"><label>Số điện thoại <span class="req">*</span></label><input name="phone" required maxlength="10" inputmode="numeric"><small>10 chữ số, bắt đầu bằng 0</small></div></div>
+      <div class="field" style="margin-bottom:14px"><label>Số nhà và tên đường <span class="req">*</span></label><input name="street" required maxlength="200"></div>
+      <div class="row"><div class="field"><label>Xã/phường <span class="req">*</span></label><input name="ward" required maxlength="100"></div>
+        <div class="field"><label>Tỉnh/thành phố <span class="req">*</span></label><input name="province" id="prov" required maxlength="100"></div></div>
     </div>
     <div class="card"><h2>3. Giao hàng & thanh toán</h2>
       <div class="choice" style="margin-bottom:14px">{% for k in services %}<label><input type="radio" name="service" value="{{ k }}" {{ 'checked' if loop.first }}><span>{{ k }}<small data-fee-for="{{ k }}">Phí tính theo cân nặng và nơi nhận</small></span></label>{% endfor %}</div>

@@ -2,7 +2,7 @@ import math
 
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
-from . import security, services as sv
+from . import security, services as sv, spx_client
 from .db import tx
 from .web_helpers import db, run_tx
 
@@ -55,9 +55,6 @@ def create_batch():
         flash(f'Đã tạo {len(ok)} vận đơn.' + (f' Có {len(bad)} đơn không tạo được.' if bad else ''), 'ok')
     for b in bad:
         flash(b, 'error')
-    # tạo xong thì mở luôn trang in phiếu cho các vận đơn vừa tạo
-    if ok:
-        return redirect(url_for('warehouse.labels', ids=','.join(map(str, ok))))
     return redirect(url_for('warehouse.dashboard'))
 
 
@@ -113,43 +110,6 @@ def shipment_detail(sid):
                            incidents=sv.shipment_incidents(c, sid), kinds=sv.INCIDENT_KINDS, goods_total=c.execute('SELECT grand_total FROM orders WHERE order_id = ?', (s['order_id'],)).fetchone()['grand_total'])
 
 
-def _label_data(c, sid):
-    s = c.execute('SELECT * FROM shipments WHERE shipment_id = ?', (sid,)).fetchone()
-    if not s:
-        return None
-    items = c.execute(
-        'SELECT b.title, b.weight_g, i.quantity FROM orderitems i JOIN books b ON b.book_id = i.book_id WHERE i.order_id = ?',
-        (s['order_id'],),
-    ).fetchall()
-    return dict(s=s, items=items, weight=sum(i['weight_g'] * i['quantity'] for i in items))
-
-
-@bp.route('/shipments/<int:sid>/label')
-@security.login_required('WAREHOUSE')
-def label(sid):
-    """Phiếu gửi hàng + phiếu soạn hàng (in A6) để dán lên kiện trước khi giao SPX."""
-    d = _label_data(db(), sid)
-    if not d:
-        abort(404)
-    return render_template('warehouse/label.html', labels=[d], back=url_for('warehouse.shipment_detail', sid=sid))
-
-
-@bp.route('/labels')
-@security.login_required('WAREHOUSE')
-def labels():
-    """In nhiều phiếu một lần (?ids=1,2,3, hoặc ?status=PREPARING để in tất cả kiện đang chờ bàn giao)."""
-    c = db()
-    if request.args.get('status') == 'PREPARING':
-        ids = [r['shipment_id'] for r in c.execute("SELECT shipment_id FROM shipments WHERE status = 'PREPARING' ORDER BY created_at LIMIT 50").fetchall()]
-    else:
-        ids = [int(x) for x in (request.args.get('ids') or '').split(',') if x.strip().isdigit()][:50]
-    data = [d for d in (_label_data(c, i) for i in ids) if d]
-    if not data:
-        flash('Không có phiếu nào để in.', 'error')
-        return redirect(url_for('warehouse.dashboard'))
-    return render_template('warehouse/label.html', labels=data, back=url_for('warehouse.dashboard'))
-
-
 def _post_detail(sid, fn, ok):
     return run_tx(lambda c: (fn(c), ok)[1], url_for('warehouse.shipment_detail', sid=sid))
 
@@ -157,11 +117,14 @@ def _post_detail(sid, fn, ok):
 @bp.route('/shipments/<int:sid>/handover', methods=['POST'])
 @security.login_required('WAREHOUSE')
 def handover(sid):
-    return _post_detail(
-        sid,
-        lambda c: sv.handover(c, g.user, sid, request.form.get('carrier_tracking_no')),
-        'Đã bàn giao vận đơn cho SPX.',
-    )
+    manual = (request.form.get('carrier_tracking_no') or '').strip()
+
+    def act(c):
+        no = manual or spx_client.create_order(sv.get_shipment(c, sid))     # khong nhap tay: dang don len SPX, SPX tra ma
+        sv.handover(c, g.user, sid, no)
+        return f'Đã gửi đơn cho SPX. Mã vận đơn: {no.upper()}.'
+
+    return run_tx(act, url_for('warehouse.shipment_detail', sid=sid))
 
 
 @bp.route('/shipments/<int:sid>/event', methods=['POST'])

@@ -1,0 +1,13 @@
+{% extends 'base_staff.html' %}{% from '_ui.html' import badge, books %}{% block title %}Bàn giao{% endblock %}{% block body %}
+<h1>Bàn giao cho SPX</h1><p class="sub">Quét mã <b>BS6</b> trên phiếu đóng gói, rồi quét mã <b>SPX</b> trên nhãn vận đơn dán ở kiện hàng. Súng quét tự nhấn Enter.</p>
+<form method="post" action="{{ url_for('handover') }}" class="card scanbox"><div class="row"><div><label><span class="n">1</span>Mã BS6 (phiếu đóng gói)</label><input id="bs6" name="tracking_code" placeholder="BS6-XXXXXXXXXX" autofocus autocomplete="off" required></div>
+<div><label><span class="n">2</span>Mã SPX (nhãn vận đơn)</label><input id="spx" name="carrier_tracking_no" placeholder="Mã SPX" autocomplete="off" required></div><div class="fit"><button style="height:48px">Bàn giao</button></div></div></form>
+<script>var a=document.getElementById('bs6');a.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();if(a.value.trim())document.getElementById('spx').focus()}})</script>
+<div class="card"><h2>Chờ bàn giao ({{ queue|length }})</h2><div class="tablewrap"><table><thead><tr><th>Mã BS6</th><th>Người nhận</th><th>Hàng</th><th>Mã SPX</th><th></th></tr></thead><tbody>
+{% for s in queue %}<tr><td class="code"><a href="{{ url_for('shipment', sid=s.shipment_id) }}">{{ s.tracking_code }}</a></td>
+<td>{{ s.receiver_name }}<div class="mut">{{ s.ship_province }}</div></td><td>{{ books(items[s.order_id]) }}</td>
+<td><input form="h{{ s.shipment_id }}" name="carrier_tracking_no" placeholder="Nhập mã SPX" required></td>
+<td class="right" style="white-space:nowrap"><a class="btn ghost sm" href="{{ url_for('label', sid=s.shipment_id) }}" target="_blank" rel="noopener">In phiếu</a> <form style="display:inline" id="h{{ s.shipment_id }}" method="post" action="{{ url_for('handover') }}"><input type="hidden" name="tracking_code" value="{{ s.tracking_code }}"><button class="sm">Bàn giao</button></form></td></tr>
+{% else %}<tr><td colspan="5" class="mut">Không có vận đơn nào chờ bàn giao. Tạo vận đơn từ đơn đã xác nhận ở mục “Danh sách vận đơn”.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="card"><h2>Vừa bàn giao</h2><div class="tablewrap"><table><thead><tr><th>Mã BS6</th><th>Mã SPX</th><th>Lúc</th><th>Trạng thái</th></tr></thead><tbody>
+{% for s in recent %}<tr><td class="code"><a href="{{ url_for('shipment', sid=s.shipment_id) }}">{{ s.tracking_code }}</a></td><td class="code">{{ s.carrier_tracking_no }}</td><td class="mut">{{ s.handed_over_at }}</td><td>{{ badge(s.status) }}</td></tr>{% endfor %}</tbody></table></div></div>{% endblock %}

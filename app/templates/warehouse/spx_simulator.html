@@ -1,0 +1,62 @@
+{% extends "warehouse/base_warehouse.html" %}
+{% from "_macros.html" import badge with context %}
+{% block title %}SPX Simulator — BookShop{% endblock %}
+{% block body %}
+<div class="card">
+  <div class="panel-h" style="justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
+    <div><h1>SPX Simulator</h1><p class="lead">Mô phỏng hệ thống của đơn vị vận chuyển bên thứ ba để kiểm thử tích hợp Module 6.</p></div>
+    <span class="role-tag">MÔI TRƯỜNG DEMO</span>
+  </div>
+  <div class="note"><span>Simulator không giả danh API thật của SPX. Nó tạo dữ liệu sự kiện, ký HMAC và gửi vào chính endpoint <code>/api/spx/webhook</code> của Book Shop. Vì vậy trạng thái, lịch sử và thông báo được cập nhật qua luồng webhook thực tế của ứng dụng.</span></div>
+  <div class="grid" style="margin-top:16px">
+    <div class="stat"><b>{{ rows|length }}</b><span>Vận đơn còn có thể mô phỏng</span></div>
+    <div class="stat"><b>HMAC-SHA256</b><span>Xác thực chữ ký webhook</span></div>
+    <div class="stat"><b>5</b><span>Loại sự kiện mô phỏng</span></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Chọn vận đơn và gửi sự kiện từ SPX</h2>
+  <p class="hint">Chỉ hiển thị vận đơn đã bàn giao và chưa kết thúc. Mỗi lần gửi sẽ ghi một mốc hành trình hoặc chuyển trạng thái nếu quy tắc nghiệp vụ cho phép.</p>
+  {% for s in rows %}
+  <section style="border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px">
+    <div class="panel-h" style="justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div><b>{{ s.carrier_tracking_no }}</b><div class="mut">Mã nội bộ: {{ s.tracking_code }} · Đơn #{{ s.order_id }}</div></div>
+      {{ badge(s.status) }}
+    </div>
+    <form method="post" action="{{ url_for('warehouse.spx_simulator_send') }}" style="margin-top:14px">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="sid" value="{{ s.shipment_id }}">
+      <div class="row">
+        <div class="field" style="min-width:220px;flex:1"><label>Sự kiện SPX gửi về</label>
+          <select name="event_code" required>
+            <option value="IN_TRANSIT">IN_TRANSIT — Đang trung chuyển</option>
+            <option value="OUT_FOR_DELIVERY">OUT_FOR_DELIVERY — Đang đi giao / giao lại</option>
+            <option value="DELIVERY_FAILED">DELIVERY_FAILED — Giao thất bại</option>
+            <option value="DELIVERED">DELIVERED — Đã giao thành công</option>
+            <option value="RETURNED">RETURNED — Đã hoàn trả</option>
+          </select>
+        </div>
+        <div class="field" style="min-width:200px;flex:1"><label>Địa điểm</label><input name="location" value="Trung tâm khai thác SPX - TP.HCM" maxlength="100"></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <div class="field" style="min-width:220px;flex:2"><label>Ghi chú sự kiện</label><input name="note" placeholder="Để trống để dùng nội dung mẫu"></div>
+        <div class="field" style="min-width:200px;flex:1"><label>Người nhận (chỉ khi chọn Đã giao)</label><input name="received_by" placeholder="Ví dụ: Nguyễn Văn An" maxlength="100"></div>
+      </div>
+      <p style="margin:12px 0 0"><button type="submit">Gửi webhook cho Book Shop</button> <a class="btn sec" href="{{ url_for('warehouse.shipment_detail', sid=s.shipment_id) }}">Xem chi tiết</a></p>
+    </form>
+  </section>
+  {% else %}
+  <div class="note" style="margin-top:14px"><span>Chưa có vận đơn nào ở trạng thái Đang giao hoặc Giao thất bại. Hãy tạo vận đơn, bàn giao và gán mã SPX demo trước.</span></div>
+  {% endfor %}
+</div>
+<div class="card">
+  <h2>Luồng kiểm thử gợi ý</h2>
+  <ol>
+    <li>Tạo vận đơn ở trang Bảng điều khiển kho.</li>
+    <li>Bàn giao và tạo mã SPX demo (hoặc nhập mã thử nghiệm).</li>
+    <li>Vào SPX giả lập, gửi lần lượt <code>IN_TRANSIT</code> → <code>OUT_FOR_DELIVERY</code> → <code>DELIVERED</code>.</li>
+    <li>Mở trang tra cứu của khách hàng để kiểm tra trạng thái và lịch sử.</li>
+  </ol>
+  <p class="hint">Có thể thử nhánh ngoại lệ: chọn <code>DELIVERY_FAILED</code>, sau đó <code>OUT_FOR_DELIVERY</code> để giao lại; hoặc chọn <code>RETURNED</code> để mô phỏng hoàn hàng.</p>
+</div>
+{% endblock %}

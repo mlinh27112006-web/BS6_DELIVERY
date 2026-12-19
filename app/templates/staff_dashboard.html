@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% from "_macros.html" import badge with context %}{% block body %}<div class="card"><h1>Giám sát vận đơn</h1><div class="grid">
+{% for st in statuses %}<a class="stat" href="{{ url_for('web.shipments', status=st) }}"><b>{{ m.counts.get(st, 0) }}</b>{{ badge(st) }}</a>{% endfor %}</div>
+<p>Tiền thu hộ SPX đã thu nhưng chưa chuyển cho cửa hàng: <b>{{ money(m.cod_wait) }}</b></p></div>
+<div class="card"><h2>Đơn chờ tạo vận đơn</h2><table><tr><th>Đơn</th><th>Khách</th><th>Giao đến</th><th>Thanh toán</th><th>Tổng</th><th></th></tr>
+{% for o in pending %}<tr><td>#{{ o.order_id }}</td><td>{{ o.customer }}</td><td>{{ o.ship_ward }}, {{ o.ship_province }}</td><td>{{ 'COD' if o.payment_method == 'COD' else 'Trực tuyến' }}</td><td>{{ money(o.grand_total) }}</td>
+<td>{% if me.role == 'WAREHOUSE' %}<form method="post" action="{{ url_for('web.create_shipment', oid=o.order_id) }}" class="row"><input type="hidden" name="csrf" value="{{ csrf }}">
+{% if o.payment_method == 'COD' %}<label><input type="checkbox" name="net_from_cod"> trừ phí SPX vào tiền thu hộ</label>{% endif %}<button>Tạo vận đơn</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="6" class="mut">Không có đơn nào chờ.</td></tr>{% endfor %}</table></div>
+<div class="card"><h2>Cảnh báo</h2>
+<p><b>Đang giao quá hạn ({{ m.late|length }}):</b> {% for s in m.late %}<a href="{{ url_for('web.shipment_detail', sid=s.shipment_id) }}">{{ s.tracking_code }}</a> {% else %}<span class="mut">không có</span>{% endfor %}</p>
+<p><b>Giao thất bại chờ xử lý ({{ m.failed|length }}):</b> {% for s in m.failed %}<a href="{{ url_for('web.shipment_detail', sid=s.shipment_id) }}">{{ s.tracking_code }}</a> {% else %}<span class="mut">không có</span>{% endfor %}</p>
+<p><b>SPX chưa chuyển tiền thu hộ quá hạn ({{ m.cod_over|length }}):</b> {% for s in m.cod_over %}<a class="warn" href="{{ url_for('web.shipment_detail', sid=s.shipment_id) }}">{{ s.tracking_code }}</a> {% else %}<span class="mut">không có</span>{% endfor %}</p></div>{% endblock %}

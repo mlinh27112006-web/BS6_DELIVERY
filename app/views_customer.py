@@ -12,7 +12,7 @@ bp = Blueprint('customer', __name__, url_prefix='/customer')
 @security.login_required('CUSTOMER')
 def orders():
     rows = db().execute(
-        'SELECT o.*, s.shipment_id, s.tracking_code, s.status AS ship_status FROM orders o '
+        'SELECT o.*, s.shipment_id, s.tracking_code, s.carrier_tracking_no, s.status AS ship_status FROM orders o '
         'JOIN customers c ON c.customer_id = o.customer_id LEFT JOIN shipments s ON s.order_id = o.order_id '
         'WHERE c.user_id = ? ORDER BY o.order_id DESC',
         (g.user['user_id'],),
@@ -138,7 +138,7 @@ def notifications():
     c = db()
     total = c.execute('SELECT COUNT(*) AS n FROM notifications WHERE user_id = ?', (g.user['user_id'],)).fetchone()['n']
     rows = c.execute(
-        'SELECT n.*, s.tracking_code FROM notifications n JOIN shipments s ON s.shipment_id = n.shipment_id '
+        'SELECT n.*, s.tracking_code, s.carrier_tracking_no FROM notifications n JOIN shipments s ON s.shipment_id = n.shipment_id '
         'WHERE n.user_id = ? ORDER BY n.created_at DESC, n.notification_id DESC LIMIT 10 OFFSET ?',
         (g.user['user_id'], (page - 1) * 10),
     ).fetchall()

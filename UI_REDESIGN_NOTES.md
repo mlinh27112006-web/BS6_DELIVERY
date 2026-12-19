@@ -34,4 +34,4 @@ Bản này làm mới trải nghiệm dành riêng cho nhân viên kho tại Mod
 ## Cập nhật tháng 12/2026
 - Admin: tổng quan có chỉ số tiền COD/phí/sự cố, đối soát COD có lọc và xuất CSV, mục Sự cố & bồi thường.
 - Kho: báo sự cố ở chi tiết vận đơn. Khách: phí giao tính theo cân nặng và tỉnh ngay trên trang đặt hàng.
-- SPX giả lập tách thành app riêng `spx_sim/` (không còn trang SPX giả lập trong menu kho).
+- SPX giả lập nằm trong web (`/spx/`, menu kho): lấy thẳng vận đơn đã bàn giao, gửi webhook có chữ ký như SPX thật.

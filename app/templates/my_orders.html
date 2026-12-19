@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% from "_macros.html" import badge with context %}{% block body %}<div class="card"><h1>Đơn của tôi <span class="mut" style="font-size:13px">(trang này thuộc BS3; BS6 cung cấp trạng thái giao hàng)</span></h1>
+<table><tr><th>Đơn</th><th>Giao hàng</th><th>Thanh toán</th><th>Mã tra cứu</th><th>Thao tác</th></tr>
+{% for o in rows %}<tr><td>#{{ o.order_id }}<br><span class="mut">{{ o.created_at }}</span></td>
+<td>{{ o.service }}<br>{% if o.ship_status %}{{ badge(o.ship_status) }}{% elif o.order_status == 'CANCELLED' %}<span class="badge b-CANCELLED">Đơn đã hủy</span>{% else %}<span class="badge">Chờ tạo vận đơn</span>{% endif %}</td>
+<td>{{ money(o.grand_total) }}<br><span class="mut">{{ 'Thu hộ (COD)' if o.payment_method == 'COD' else 'Đã thanh toán' }}</span></td>
+<td>{% if o.tracking_code %}<a href="{{ url_for('web.track', code=o.tracking_code) }}">{{ o.tracking_code }}</a>{% endif %}</td>
+<td>{% if (not o.shipment_id and o.order_status == 'CONFIRMED') or o.ship_status == 'PREPARING' %}
+<form method="post" action="{{ url_for('web.my_cancel', oid=o.order_id) }}" onsubmit="return confirm('Hủy đơn này?')"><input type="hidden" name="csrf" value="{{ csrf }}"><input name="reason" placeholder="Lý do hủy" required maxlength="255"> <button class="dng">Hủy đơn</button></form>{% endif %}
+{% if o.ship_status == 'PREPARING' %}<details style="margin-top:6px"><summary>Đổi thông tin nhận hàng</summary>
+<form method="post" action="{{ url_for('web.my_address', sid=o.shipment_id) }}"><input type="hidden" name="csrf" value="{{ csrf }}">
+<input name="name" value="{{ o.receiver_name }}" required><input name="phone" value="{{ o.receiver_phone }}" required maxlength="10"><input name="street" value="{{ o.ship_street }}" required><input name="ward" value="{{ o.ship_ward }}" required>
+<input type="hidden" name="province" value="{{ o.ship_province }}"><button class="sec">Lưu</button> <span class="mut">(giữ nguyên tỉnh/thành: {{ o.ship_province }})</span></form></details>{% endif %}</td></tr>
+{% else %}<tr><td colspan="5" class="mut">Chưa có đơn nào.</td></tr>{% endfor %}</table></div>{% endblock %}

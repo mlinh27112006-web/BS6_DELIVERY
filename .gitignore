@@ -5,8 +5,6 @@ __pycache__/
 *.db
 
 # SPX gia lap: du lieu va cau hinh rieng
-spx_sim/data.json
-spx_sim/.env
 *.tmp
 .vscode/settings.json
 .idea/

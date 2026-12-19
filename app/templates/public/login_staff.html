@@ -7,9 +7,9 @@
   <div class="side"><h2>Hệ thống nội bộ</h2><p>Dành cho nhân viên kho vận và quản trị viên.</p>
     <ul><li>{{ ico('package') }}Tạo vận đơn, bàn giao cho SPX</li><li>{{ ico('truck') }}Cập nhật hành trình giao hàng</li><li>{{ ico('wallet') }}Đối soát COD và phí vận chuyển</li></ul></div>
   <div class="form"><h1>Đăng nhập nội bộ</h1><p class="lead">Dùng tài khoản nhân viên được cấp.</p>
-    <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}">
-      <div class="field"><label for="u">Tài khoản nhân viên <span class="req">*</span></label><input id="u" name="username" placeholder="Nhập tài khoản" required autofocus autocomplete="username"></div>
-      <div class="field"><label for="p">Mật khẩu <span class="req">*</span></label><input id="p" name="password" type="password" placeholder="Nhập mật khẩu" required autocomplete="current-password"></div>
+<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="field"><label for="u">Tài khoản nhân viên <span class="req">*</span></label><input id="u" name="username" required autofocus autocomplete="username"></div>
+      <div class="field"><label for="p">Mật khẩu <span class="req">*</span></label><input id="p" name="password" type="password" required autocomplete="current-password"></div>
       <button class="lg">Đăng nhập</button></form></div>
 </div>
 {% endblock %}

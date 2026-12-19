@@ -13,7 +13,7 @@ Bài cuối kỳ môn Công nghệ phần mềm: xây dựng mô-đun thương m
 | | **Tổng** | | **100%** | | |
 
 
-Trưởng nhóm: (điền họ tên). Link GitHub: (điền link repository).
+Trưởng nhóm: Tô Thị Mai Linh. Link GitHub: https://github.com/mlinh27112006-web/BS6_DELIVERY
 
 ## 2. Phạm vi module
 
@@ -21,15 +21,14 @@ Module 6 trong dự án Book shop gồm 7 module (1 Phân quyền, 2 Quản lí,
 
 Chức năng đã làm:
 - F01 Tạo vận đơn cho đơn đã xác nhận; phí giao tính theo cân nặng và vùng (API `/api/shipping/quote`).
-- F02 Bàn giao cho SPX, ghi mã vận đơn SPX.
+- F02 Gửi đơn cho SPX qua API, nhận mã vận đơn SPX (nhập tay chỉ là phương án dự phòng).
 - F03 Cập nhật trạng thái và hành trình (nhân viên kho hoặc webhook của SPX có chữ ký HMAC-SHA256).
-- F04 Tra cứu vận đơn công khai và thông báo cho khách.
+- F04 Tra cứu vận đơn công khai và thông báo cho khách; khách chỉ thấy một mã vận đơn.
 - F05 Hủy đơn hoặc đổi địa chỉ khi chưa bàn giao.
 - F06 Giám sát vận đơn, đối soát tiền thu hộ COD và phí SPX (lọc, xuất CSV).
 - Sự cố vận chuyển: báo thất lạc/hư hỏng, theo dõi yêu cầu bồi thường SPX.
-- In phiếu giao hàng A6.
 
-Phần mô phỏng thay cho module khác (chỉ để chạy thử, nhóm khác sẽ thay khi ghép): đăng nhập/phân quyền, danh mục sách, trang đặt hàng và thanh toán. **SPX Express** cũng được giả lập bằng một ứng dụng riêng (`spx_sim/`), không phải SPX thật.
+Phần mô phỏng thay cho module khác (chỉ để chạy thử, nhóm khác sẽ thay khi ghép): đăng nhập/phân quyền, danh mục sách, trang đặt hàng và thanh toán. **SPX Express** cũng được giả lập ngay trong web (trang `/spx/`, chỉ ở chế độ demo), không phải SPX thật.
 
 ## 3. Cách chạy mã nguồn (Windows, PowerShell)
 
@@ -41,7 +40,7 @@ python -m venv .venv
 pip install -r requirements.txt
 copy .env.example .env        # rồi sửa DATABASE_URL (mật khẩu PostgreSQL) và SECRET_KEY
 python manage.py initdb       # tạo bảng, nạp dữ liệu mẫu (thêm --demo để có dữ liệu demo phong phú)
-python run.py                 # shop http://127.0.0.1:5000, SPX giả lập http://127.0.0.1:5001
+python run.py                 # shop http://127.0.0.1:5000, SPX giả lập http://127.0.0.1:5000/spx/
 ```
 
 Tài khoản demo (mật khẩu `demo123`): `an`, `hoa` (khách), `kho1` (nhân viên kho), `admin` (quản trị viên).
@@ -54,7 +53,9 @@ Kịch bản demo ngắn: xem `SPX_SIMULATOR_GUIDE.md`.
 python -m unittest discover -s tests -t .
 ```
 
-68 test chạy bằng SQLite trong bộ nhớ tạm nên không cần PostgreSQL. Kiểm tra trên PostgreSQL thật: `python scripts/pg_check.py`. Test bao gồm: luồng vận đơn, luật chuyển trạng thái, webhook (chữ ký, trùng sự kiện), phân quyền theo vai trò, tính phí, sự cố, đối soát COD và kết nối HTTP thật giữa shop với SPX giả lập.
+87 test chạy bằng SQLite trong bộ nhớ tạm nên không cần PostgreSQL. Kiểm tra trên PostgreSQL thật: `python scripts/pg_check.py`. Test bao gồm: luồng vận đơn, luật chuyển trạng thái, webhook (chữ ký, trùng sự kiện), phân quyền theo vai trò, tính phí, sự cố, đối soát COD, gửi đơn cho SPX qua API và tra cứu bằng một mã vận đơn. Kết quả chi tiết từng ca nằm ở `docs/BAO_CAO_UNIT_TEST.md`.
+
+Kiểm thử tầng cơ sở dữ liệu MySQL (mục 7.7 của báo cáo): chạy lần lượt trong MySQL Workbench các tệp `mysql/01_bs6_stub.sql`, `02_bs6_schema.sql`, `03_bs6_seed.sql`, rồi `04_bs6_tests.sql` (75 ca T01 đến T75) và `06_bs6_incidents.sql` (bảng Incidents và 10 ca T76 đến T85). Mỗi tệp kiểm thử in dòng tổng kết `dat / khong_dat / tong`.
 
 ## 5. Hạn chế đã biết
 - SPX giả lập không phải SPX Sandbox chính thức; khi có tài liệu API thật cần viết lại phần gửi/nhận theo đặc tả.

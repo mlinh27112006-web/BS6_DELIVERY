@@ -1,6 +1,7 @@
 import csv
 import io
 import math
+from datetime import date
 
 from flask import Blueprint, Response, abort, g, render_template, request, url_for
 
@@ -8,6 +9,18 @@ from . import security, services as sv
 from .web_helpers import db, run_tx
 
 bp = Blueprint('admin', __name__, url_prefix='/admin')
+
+
+def _csv_cell(v):
+    """Chong chen cong thuc Excel (CSV injection) doi voi cac o van ban."""
+    if isinstance(v, str) and v and v[0] in ('=', '+', '-', '@', '\t', '\r'):
+        return "'" + v
+    return v
+
+
+def _cod_redirect_url():
+    f = (request.form.get('f') or '').strip()
+    return url_for('admin.cod', f=f) if f in ('pending', 'diff', 'done') else url_for('admin.cod')
 
 
 @bp.route('/dashboard')
@@ -109,7 +122,8 @@ def cod():
     total = dict(cod=sum(r['cod_amount'] for r in rows), expected=sum(r['expected_remit'] for r in rows),
                  got=sum(r['remitted_amount'] or 0 for r in rows if r['cod_remitted']))
     return render_template('admin/cod.html', rows=rows, mode=mode, counts=counts, total=total,
-                           FEE_VI=sv.FEE_STATUS_VI, SET_VI=sv.SETTLEMENT_VI)
+                           FEE_VI=sv.FEE_STATUS_VI, SET_VI=sv.SETTLEMENT_VI, today=date.today().isoformat(),
+                           overdue_days=sv.COD_REMIT_DAYS)
 
 
 @bp.route('/cod.csv')
@@ -121,13 +135,22 @@ def cod_csv():
     out = io.StringIO()
     w = csv.writer(out)
     w.writerow(['Ma van don', 'Ma SPX', 'Ngay giao', 'Thu ho COD', 'SPX phai chuyen', 'SPX da chuyen', 'Ngay nhan tien',
-                'Chenh lech', 'Phi SPX', 'Cach thanh toan phi', 'Trang thai phi'])
+                'Chenh lech', 'Phi SPX', 'Cach thanh toan phi', 'Trang thai phi', 'Qua han doi soat'])
     for r in rows:
-        w.writerow([r['tracking_code'], r['carrier_tracking_no'], str(r['delivered_at'] or '')[:10], r['cod_amount'],
-                    r['expected_remit'], r['remitted_amount'] if r['cod_remitted'] else '', r['remitted_at'] or '',
-                    r['difference'] if r['difference'] is not None else '',
-                    r['carrier_fee'] if r['carrier_fee'] is not None else '',
-                    sv.SETTLEMENT_VI.get(r['fee_settlement'], ''), sv.FEE_STATUS_VI.get(r['fee_status'], '')])
+        w.writerow([
+            _csv_cell(r['tracking_code']),
+            _csv_cell(r['carrier_tracking_no']),
+            str(r['delivered_at'] or '')[:10],
+            r['cod_amount'],
+            r['expected_remit'],
+            r['remitted_amount'] if r['cod_remitted'] else '',
+            r['remitted_at'] or '',
+            r['difference'] if r['difference'] is not None else '',
+            r['carrier_fee'] if r['carrier_fee'] is not None else '',
+            _csv_cell(sv.SETTLEMENT_VI.get(r['fee_settlement'], '')),
+            _csv_cell(sv.FEE_STATUS_VI.get(r['fee_status'], '')),
+            'Co' if r.get('is_overdue') else 'Khong',
+        ])
     # BOM de Excel hien dung tieng Viet
     return Response('\ufeff' + out.getvalue(), mimetype='text/csv; charset=utf-8',
                     headers={'Content-Disposition': 'attachment; filename=doi-soat-cod.csv'})
@@ -141,7 +164,7 @@ def remit(sid):
             sv.record_remit(c, g.user, sid, request.form.get('amount', ''), request.form.get('remitted_at', '')),
             'Đã ghi nhận tiền SPX chuyển.',
         )[1],
-        url_for('admin.cod'),
+        _cod_redirect_url(),
     )
 
 
@@ -150,7 +173,7 @@ def remit(sid):
 def fee(sid):
     return run_tx(
         lambda c: (sv.set_carrier_fee(c, g.user, sid, request.form.get('fee', '')), 'Đã lưu phí SPX.')[1],
-        url_for('admin.cod'),
+        _cod_redirect_url(),
     )
 
 
@@ -159,5 +182,5 @@ def fee(sid):
 def fee_paid(sid):
     return run_tx(
         lambda c: (sv.mark_fee_paid(c, g.user, sid), 'Đã đánh dấu đã trả phí SPX.')[1],
-        url_for('admin.cod'),
+        _cod_redirect_url(),
     )

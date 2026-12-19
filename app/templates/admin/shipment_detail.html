@@ -8,7 +8,7 @@
   <details open><summary>Sửa thông tin nhận hàng (cùng tỉnh/thành)</summary>
   <form method="post" action="{{ url_for('admin.address', sid=s.shipment_id) }}" class="row" style="margin-top:10px"><input type="hidden" name="csrf" value="{{ csrf }}">
     <input name="name" value="{{ s.receiver_name }}" required><input name="phone" value="{{ s.receiver_phone }}" required maxlength="10"><input name="street" value="{{ s.ship_street }}" required><input name="ward" value="{{ s.ship_ward }}" required><input type="hidden" name="province" value="{{ s.ship_province }}"><button class="sec">Lưu</button></form></details>
-  <hr class="divider"><form method="post" action="{{ url_for('admin.cancel', sid=s.shipment_id) }}" class="row"><input type="hidden" name="csrf" value="{{ csrf }}"><input name="reason" placeholder="Lý do hủy vận đơn" required maxlength="255" style="flex:1;min-width:230px"><button class="dng">Hủy vận đơn</button></form></div>
+  <hr class="divider"><form method="post" action="{{ url_for('admin.cancel', sid=s.shipment_id) }}" class="row"><input type="hidden" name="csrf" value="{{ csrf }}"><input name="reason" required maxlength="255" style="flex:1;min-width:230px"><button class="dng">Hủy vận đơn</button></form></div>
 {% else %}<div class="note" style="margin-bottom:18px">{{ ico('info') }}<span>Vận đơn đã {{ 'bàn giao cho SPX' if s.status in ('SHIPPING','FAILED') else 'kết thúc' }} — quản trị chỉ theo dõi. Thao tác hành trình do nhân viên kho ghi nhận.</span></div>{% endif %}
 {% include "_ship_items.html" %}</div>
 <div>{% include "_ship_side.html" %}

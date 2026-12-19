@@ -19,7 +19,7 @@
   <form method="post" action="{{ url_for('admin.incident_resolve', iid=i.incident_id) }}" class="row" style="margin-top:12px"><input type="hidden" name="csrf" value="{{ csrf }}">
     <select name="outcome"><option value="RESOLVED">SPX đồng ý bồi thường</option><option value="REJECTED">SPX từ chối</option></select>
     <input type="number" name="compensation" min="0" max="{{ i.claim_amount }}" value="{{ i.claim_amount }}" aria-label="Số tiền SPX bồi thường">
-    <input name="note" placeholder="Ghi chú (bắt buộc nếu từ chối)" maxlength="255" style="flex:1;min-width:200px"><button>Ghi nhận kết quả</button></form>
+    <input name="note" maxlength="255" style="flex:1;min-width:200px"><button>Ghi nhận kết quả</button></form>
   {% endif %}</div>
 {% else %}<div class="card" style="text-align:center;padding:40px"><div class="mut">{{ ico('check') }}</div><h2 style="margin-top:8px">Không có sự cố nào</h2></div>{% endfor %}
 {% endblock %}

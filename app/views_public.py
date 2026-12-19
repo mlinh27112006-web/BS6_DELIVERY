@@ -71,8 +71,9 @@ def register():
 @bp.route('/login', methods=['GET', 'POST'])
 def customer_login():
     """Trang dang nhap danh rieng cho KHACH HANG (CUSTOMER)."""
-    if g.user:
-        return redirect(url_for(HOME_BY_ROLE[g.user['role']]))
+    if g.user and g.user['role'] == 'CUSTOMER':
+        return redirect(url_for(HOME_BY_ROLE['CUSTOMER']))
+    # dang dang nhap bang tai khoan noi bo: van hien form khach hang, dang nhap xong se thay the phien cu
     prefill_u = (request.args.get('u') or '').strip()
     if request.method == 'POST':
         prefill_u = request.form.get('username', '').strip()
@@ -82,8 +83,7 @@ def customer_login():
         elif u['role'] != 'CUSTOMER':
             flash('Tài khoản này không thuộc cổng Khách hàng.', 'error')
         else:
-            session.clear()
-            session['uid'], session['csrf'] = u['user_id'], secrets.token_hex(16)
+            security.start_session(u['user_id'])
             nxt = request.args.get('next', '')
             if nxt.startswith('/customer/') and not nxt.startswith('//'):
                 return redirect(nxt)
@@ -94,8 +94,9 @@ def customer_login():
 @bp.route('/staff/login', methods=['GET', 'POST'])
 def staff_login():
     """Trang dang nhap noi bo danh rieng cho NHAN VIEN KHO & QUAN TRI VIEN."""
-    if g.user:
+    if g.user and g.user['role'] in ('WAREHOUSE', 'ADMIN'):
         return redirect(url_for(HOME_BY_ROLE[g.user['role']]))
+    # dang dang nhap bang tai khoan khach hang: van hien form noi bo, dang nhap xong se thay the phien cu
     if request.method == 'POST':
         u = _authenticate(request.form.get('username', ''), request.form.get('password', ''))
         if not u:
@@ -103,8 +104,7 @@ def staff_login():
         elif u['role'] not in ('WAREHOUSE', 'ADMIN'):
             flash('Tài khoản khách hàng không có quyền truy cập hệ thống nội bộ.', 'error')
         else:
-            session.clear()
-            session['uid'], session['csrf'] = u['user_id'], secrets.token_hex(16)
+            security.start_session(u['user_id'])
             nxt = request.args.get('next', '')
             if (nxt.startswith('/warehouse/') or nxt.startswith('/admin/')) and not nxt.startswith('//'):
                 return redirect(nxt)
@@ -115,7 +115,7 @@ def staff_login():
 @bp.route('/logout', methods=['POST'])
 def logout():
     was_staff = bool(g.user and g.user['role'] in ('WAREHOUSE', 'ADMIN'))
-    session.clear()
+    security.start_session()
     return redirect(url_for('public.staff_login' if was_staff else 'public.customer_login'))
 
 
