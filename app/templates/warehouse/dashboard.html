@@ -4,7 +4,14 @@
 {% block body %}
 <div class="page-h"><div><h1>Việc cần làm hôm nay</h1>
   <p>{% if ov.failed or pending or ov.preparing %}Làm lần lượt từ trên xuống: xử lý đơn giao lỗi → tạo vận đơn → gửi đơn cho SPX.{% else %}Không còn việc tồn đọng. 🎉{% endif %}</p></div>
-  <div class="row"><a class="btn sec" href="{{ url_for('warehouse.shipments') }}">{{ ico('list') }}Tất cả vận đơn</a></div></div>
+  <div class="row">
+    <a class="btn sec" href="{{ url_for('warehouse.manifest') }}">{{ ico('printer') }}Biên bản bàn giao</a>
+    <a class="btn sec" href="{{ url_for('warehouse.shipments') }}">{{ ico('list') }}Tất cả vận đơn</a>
+  </div></div>
+<div class="scope-strip">
+  <span><b>Quy trình kho shop nhỏ (không có shipper riêng):</b> Đóng gói → In phiếu dán A6 → Gửi SPX lấy mã → Bàn giao 1 lượt cuối ngày cho bưu tá SPX.</span>
+  <span class="scope-pill">{{ ico('truck') }}Vận chuyển qua SPX Express</span>
+</div>
 <div class="grid" style="margin-bottom:18px">
   <a class="stat {{ 'hot' if ov.failed }}" href="#failed"><b>{{ ov.failed|length }}</b><span>Giao lỗi cần xử lý</span></a>
   <a class="stat {{ 'hot' if pending }}" href="#pending"><b>{{ pending|length }}</b><span>Đơn chờ tạo vận đơn</span></a>
@@ -33,16 +40,49 @@
 </form>
 {% else %}<p class="mut" style="margin:0">Không có đơn nào đang chờ. Đơn mới sẽ hiện ở đây.</p>{% endif %}</div>
 
-<div class="card" id="handover"><div class="panel-h" style="justify-content:space-between"><h2 style="margin:0">2. Đã tạo vận đơn — chờ gửi cho SPX <span class="mut">({{ ov.preparing|length }})</span></h2></div>
-  <p class="hint" style="margin:8px 0 12px">Bấm Gửi cho SPX để SPX cấp mã vận đơn. Sau bước này không hủy hay đổi địa chỉ được nữa.</p>
-  <table><tr><th>Mã đơn shop</th><th>Người nhận</th><th>Đến</th><th>Gửi SPX</th></tr>
-  {% for s in ov.preparing %}<tr><td><a href="{{ url_for('warehouse.shipment_detail', sid=s.shipment_id) }}"><b>{{ s.tracking_code }}</b></a><br><span class="mut" style="font-size:12px">{{ s.created_at|ago }}</span></td>
-    <td>{{ s.receiver_name }}</td><td>{{ s.ship_province }}</td>
-    <td><form method="post" action="{{ url_for('warehouse.handover', sid=s.shipment_id) }}" class="row"><input type="hidden" name="csrf" value="{{ csrf }}">
-      <button>Gửi cho SPX</button></form></td></tr>
-  {% else %}<tr><td colspan="4" class="mut">Chưa có kiện nào chờ gửi cho SPX.</td></tr>{% endfor %}</table></div>
+<div class="card" id="handover">
+  <div class="panel-h" style="justify-content:space-between;flex-wrap:wrap">
+    <h2 style="margin:0">2. Đã tạo vận đơn — chờ gửi cho SPX <span class="mut">({{ ov.preparing|length }})</span></h2>
+    {% if ov.preparing %}<a class="btn sec" href="{{ url_for('warehouse.labels', ids=ov.preparing|map(attribute='shipment_id')|join(',')) }}" target="_blank" rel="noopener">{{ ico('printer') }}In tất cả tem A6</a>{% endif %}
+  </div>
+  <p class="hint" style="margin:8px 0 12px">Tick chọn nhiều kiện để <b>Gửi hàng loạt cho SPX</b> hoặc in phiếu A6 dán thùng trước khi shipper tới gom hàng. Sau khi gửi không thể hủy hay đổi địa chỉ.</p>
+  {% if ov.preparing %}
+  <form method="post" action="{{ url_for('warehouse.handover_batch') }}" id="hf"><input type="hidden" name="csrf" value="{{ csrf }}">
+  <table><tr><th style="width:34px"><input type="checkbox" id="hall" aria-label="Chọn tất cả kiện chờ gửi SPX"></th><th>Mã đơn shop</th><th>Người nhận</th><th>Đến</th><th>Thu hộ COD</th><th>Thao tác nhanh</th></tr>
+  {% for s in ov.preparing %}<tr>
+    <td><input type="checkbox" name="sid" value="{{ s.shipment_id }}" class="hpick" aria-label="Chọn kiện {{ s.tracking_code }}"></td>
+    <td><a href="{{ url_for('warehouse.shipment_detail', sid=s.shipment_id) }}"><b>{{ s.tracking_code }}</b></a><br><span class="mut" style="font-size:12px">{{ s.created_at|ago }}</span></td>
+    <td>{{ s.receiver_name }}<br><span class="mut" style="font-size:12px">{{ s.receiver_phone }}</span></td>
+    <td>{{ s.ship_province }}</td>
+    <td>{{ money(s.cod_amount) if s.cod_amount else 'Đã trả' }}</td>
+    <td class="row">
+      <a class="btn sec" href="{{ url_for('warehouse.label', sid=s.shipment_id) }}" target="_blank" rel="noopener">{{ ico('printer') }}In phiếu</a>
+      <button type="submit" formaction="{{ url_for('warehouse.handover', sid=s.shipment_id) }}">{{ ico('truck') }}Gửi cho SPX</button>
+    </td></tr>{% endfor %}</table>
+  <div class="bulk"><span id="hcnt" class="mut">Chưa chọn kiện nào</span><span class="sp"></span>
+    <a class="btn sec" id="hprint" href="{{ url_for('warehouse.labels') }}" target="_blank" rel="noopener" style="display:none">{{ ico('printer') }}In phiếu đã chọn</a>
+    <button id="hgo" disabled>{{ ico('truck') }}Gửi hàng loạt cho SPX</button></div>
+  </form>
+  {% else %}<p class="mut" style="margin:0">Chưa có kiện nào chờ gửi cho SPX.</p>{% endif %}
+</div>
 
-<script>(function(){var f=document.getElementById('bf');if(!f)return;var a=document.getElementById('all'),p=f.querySelectorAll('.pick'),c=document.getElementById('cnt'),b=document.getElementById('mk');
-function u(){var n=f.querySelectorAll('.pick:checked').length;c.textContent=n?('Đã chọn '+n+' đơn'):'Chưa chọn đơn nào';b.disabled=!n;a.checked=n&&n===p.length}
-a.addEventListener('change',function(){p.forEach(function(i){i.checked=a.checked});u()});p.forEach(function(i){i.addEventListener('change',u)});u()})();</script>
+<script>(function(){
+  var f=document.getElementById('bf');
+  if(f){
+    var a=document.getElementById('all'),p=f.querySelectorAll('.pick'),c=document.getElementById('cnt'),b=document.getElementById('mk');
+    function u(){var n=f.querySelectorAll('.pick:checked').length;c.textContent=n?('Đã chọn '+n+' đơn'):'Chưa chọn đơn nào';b.disabled=!n;a.checked=n&&n===p.length}
+    a.addEventListener('change',function(){p.forEach(function(i){i.checked=a.checked});u()});p.forEach(function(i){i.addEventListener('change',u)});u();
+  }
+  var hf=document.getElementById('hf');
+  if(hf){
+    var ha=document.getElementById('hall'),hp=hf.querySelectorAll('.hpick'),hc=document.getElementById('hcnt'),hb=document.getElementById('hgo'),hpr=document.getElementById('hprint');
+    function hu(){
+      var ids=Array.from(hf.querySelectorAll('.hpick:checked')).map(function(i){return i.value});
+      hc.textContent=ids.length?('Đã chọn '+ids.length+' kiện'):'Chưa chọn kiện nào';
+      hb.disabled=!ids.length; ha.checked=ids.length&&ids.length===hp.length;
+      if(ids.length){hpr.style.display='';hpr.href='{{ url_for("warehouse.labels") }}?ids='+ids.join(',');}else{hpr.style.display='none';}
+    }
+    ha.addEventListener('change',function(){hp.forEach(function(i){i.checked=ha.checked});hu()});hp.forEach(function(i){i.addEventListener('change',hu)});hu();
+  }
+})();</script>
 {% endblock %}

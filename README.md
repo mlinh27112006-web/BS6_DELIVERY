@@ -23,11 +23,11 @@ Tài khoản demo (mật khẩu `demo123`): `an`, `hoa` (Khách hàng), `kho1` (
 Mọi cấu hình nằm trong `.env` (xem `.env.example`): `SHOP_PROVINCE` để ước tính ngày giao. Trang SPX giả lập bật theo mặc định; khi chạy thật đặt `DEMO_MODE=0` (trang `/spx/` trả 404). Bật chế độ debug bằng `FLASK_DEBUG=1`.
 
 ## Kho làm việc thế nào (shop nhỏ, SPX giao hộ)
-Bảng điều khiển kho là hàng đợi việc: giao lỗi cần xử lý → chọn nhiều đơn, **Tạo vận đơn** một lần → **Gửi đơn cho SPX**. Trạng thái giao hàng do SPX gửi qua webhook; ghi tay chỉ là phương án dự phòng.
+Bảng điều khiển kho là hàng đợi việc: giao lỗi cần xử lý → chọn nhiều đơn, **Tạo vận đơn** một lần → **In phiếu gửi A6 (có mã vạch)** → **Gửi hàng loạt cho SPX** → in **Biên bản bàn giao** (`/warehouse/manifest`) khi bưu tá SPX tới gom hàng. Trạng thái giao hàng do SPX gửi qua webhook; ghi tay chỉ là phương án dự phòng.
 
 ## Kiểm thử
 ```powershell
-python -m unittest discover -s tests -t . -v     # 87 test nghiệp vụ, phân quyền theo vai trò và tích hợp HTTP thật với SPX giả lập
+python -m unittest discover -s tests -t . -v     # 93 test nghiệp vụ, phân quyền theo vai trò và tích hợp HTTP thật với SPX giả lập
 python scripts/pg_check.py                        # kiểm tra trigger, ràng buộc, view trên PostgreSQL thật
 ```
 
@@ -60,6 +60,5 @@ Kho báo sự cố ở chi tiết vận đơn (đã bàn giao SPX) → khách nh
 
 ## Tài liệu
 - Báo cáo Requirement & Design (bản Word và PDF): `docs/08_BS6_requirement___design.docx`, `docs/08_BS6_requirement___design.pdf`
-- Báo cáo kiểm thử: `docs/BAO_CAO_UNIT_TEST.md`; script MySQL và kiểm thử CSDL: thư mục `mysql/`
 - Hướng dẫn cài đặt: `docs/HUONG_DAN_CAI_DAT.md`; phân công và cách đẩy Git: `docs/PHAN_CONG_GIT.md`
 - Release Notes: `RELEASE_NOTES.md`

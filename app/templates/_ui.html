@@ -1,7 +1,0 @@
-{% macro badge(st) %}<span class="badge b-{{ st }}">{{ LABELS.get(st) or ORDER_LABELS.get(st, st) }}</span>{% endmacro %}
-{% macro stepper(st) %}{% set names=['Chuẩn bị','Đang giao','Đã giao'] %}
-{% set idx={'PREPARING':0,'SHIPPING':1,'FAILED':1,'DELIVERED':2,'RETURNED':2,'CANCELLED':0}[st] %}{% set bad = st in ('FAILED','RETURNED','CANCELLED') %}
-<div class="steps">{% for n in names %}{% set cls = 'done' if (loop.index0 < idx or (st=='DELIVERED' and loop.index0==idx)) else ('bad' if (bad and loop.index0==idx) else ('now' if loop.index0==idx else '')) %}
-<div class="step {{ cls }}"><i>{{ '✓' if cls=='done' else ('!' if cls=='bad' else loop.index) }}</i>{{ LABELS[st] if (bad and loop.index0==idx) else n }}</div>{% endfor %}</div>{% endmacro %}
-{% macro books(items) %}{% if items %}<ul class="books">{% for i in items %}<li>{{ i.quantity }} × {{ i.title }} <span class="mut">– {{ i.author }}</span></li>{% endfor %}</ul>{% endif %}{% endmacro %}
-{% macro money(n) %}{{ '{:,}'.format(n|int).replace(',', '.') }} đ{% endmacro %}

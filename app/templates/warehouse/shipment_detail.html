@@ -2,7 +2,9 @@
 {% block title %}{{ s.tracking_code }} — Xử lý kho{% endblock %}
 {% block body %}{% set list_ep = 'warehouse.shipments' %}{% include "_ship_head.html" %}
 <div class="two"><div>
-<div class="card"><div class="panel-h" style="justify-content:space-between"><h2>Thao tác của kho</h2></div>
+<div class="card"><div class="panel-h" style="justify-content:space-between;flex-wrap:wrap"><h2>Thao tác của kho</h2>
+  {% if s.status != 'CANCELLED' %}<a class="btn sec" href="{{ url_for('warehouse.label', sid=s.shipment_id) }}" target="_blank" rel="noopener">{{ ico('printer') }}In phiếu gửi A6</a>{% endif %}
+</div>
 {% if s.status == 'PREPARING' %}
   <h3>Gửi đơn cho SPX</h3>
   <form method="post" action="{{ url_for('warehouse.handover', sid=s.shipment_id) }}" class="row">

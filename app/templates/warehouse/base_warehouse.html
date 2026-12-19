@@ -1,5 +1,5 @@
 {% extends "layout.html" %}{% from "_macros.html" import nl, ico with context %}
 {% set portal = 'warehouse' %}{% set home_url = url_for('warehouse.dashboard') %}{% set role_tag = 'Nhân viên kho' %}{% set who_label = 'Thủ kho' %}
-{% block nav %}{{ nl('warehouse.dashboard', 'Bảng điều khiển', 'grid') }}{{ nl('warehouse.shipments', 'Vận đơn', 'truck') }}{% if demo_mode %}{{ nl('spx.index', 'SPX giả lập', 'activity') }}{% endif %}{% endblock %}
+{% block nav %}{{ nl('warehouse.dashboard', 'Bảng điều khiển', 'grid') }}{{ nl('warehouse.shipments', 'Vận đơn', 'truck') }}{{ nl('warehouse.manifest', 'Biên bản bàn giao', 'printer') }}{% if demo_mode %}{{ nl('spx.index', 'SPX giả lập', 'activity') }}{% endif %}{% endblock %}
 {% block userbox %}{% include "_userbox.html" %}{% endblock %}
 {% block footnote %}Khu vực nội bộ — chỉ dành cho nhân viên kho vận.{% endblock %}

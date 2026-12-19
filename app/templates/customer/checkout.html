@@ -16,7 +16,22 @@
         <div class="field"><label>Số điện thoại <span class="req">*</span></label><input name="phone" required maxlength="10" inputmode="numeric"><small>10 chữ số, bắt đầu bằng 0</small></div></div>
       <div class="field" style="margin-bottom:14px"><label>Số nhà và tên đường <span class="req">*</span></label><input name="street" required maxlength="200"></div>
       <div class="row"><div class="field"><label>Xã/phường <span class="req">*</span></label><input name="ward" required maxlength="100"></div>
-        <div class="field"><label>Tỉnh/thành phố <span class="req">*</span></label><input name="province" id="prov" required maxlength="100"></div></div>
+        <div class="field"><label>Tỉnh/thành phố <span class="req">*</span></label><input name="province" id="prov" list="vn-provinces" required maxlength="100"><small>Chọn từ danh sách gợi ý để tính đúng cước nội tỉnh / liên tỉnh</small></div></div>
+      <datalist id="vn-provinces">
+        <option value="TP.HCM"><option value="Hà Nội"><option value="Đà Nẵng"><option value="Hải Phòng"><option value="Cần Thơ">
+        <option value="An Giang"><option value="Bà Rịa - Vũng Tàu"><option value="Bắc Giang"><option value="Bắc Kạn"><option value="Bạc Liêu">
+        <option value="Bắc Ninh"><option value="Bến Tre"><option value="Bình Định"><option value="Bình Dương"><option value="Bình Phước">
+        <option value="Bình Thuận"><option value="Cà Mau"><option value="Cao Bằng"><option value="Đắk Lắk"><option value="Đắk Nông">
+        <option value="Điện Biên"><option value="Đồng Nai"><option value="Đồng Tháp"><option value="Gia Lai"><option value="Hà Giang">
+        <option value="Hà Nam"><option value="Hà Tĩnh"><option value="Hải Dương"><option value="Hậu Giang"><option value="Hòa Bình">
+        <option value="Hưng Yên"><option value="Khánh Hòa"><option value="Kiên Giang"><option value="Kon Tum"><option value="Lai Châu">
+        <option value="Lâm Đồng"><option value="Lạng Sơn"><option value="Lào Cai"><option value="Long An"><option value="Nam Định">
+        <option value="Nghệ An"><option value="Ninh Bình"><option value="Ninh Thuận"><option value="Phú Thọ"><option value="Phú Yên">
+        <option value="Quảng Bình"><option value="Quảng Nam"><option value="Quảng Ngãi"><option value="Quảng Ninh"><option value="Quảng Trị">
+        <option value="Sóc Trăng"><option value="Sơn La"><option value="Tây Ninh"><option value="Thái Bình"><option value="Thái Nguyên">
+        <option value="Thanh Hóa"><option value="Thừa Thiên Huế"><option value="Tiền Giang"><option value="Trà Vinh"><option value="Tuyên Quang">
+        <option value="Vĩnh Long"><option value="Vĩnh Phúc"><option value="Yên Bái">
+      </datalist>
     </div>
     <div class="card"><h2>3. Giao hàng & thanh toán</h2>
       <div class="choice" style="margin-bottom:14px">{% for k in services %}<label><input type="radio" name="service" value="{{ k }}" {{ 'checked' if loop.first }}><span>{{ k }}<small data-fee-for="{{ k }}">Phí tính theo cân nặng và nơi nhận</small></span></label>{% endfor %}</div>
@@ -25,7 +40,8 @@
     </div>
   </div>
   <div class="sticky"><div class="card"><h2>Tóm tắt đơn hàng</h2>
-    <div class="kv"><span class="mut">Số sách</span><b id="sn">0</b></div><div class="kv"><span class="mut">Khối lượng</span><b id="sw">0 kg</b></div><div class="kv"><span class="mut">Tạm tính</span><b id="ss">0 đ</b></div><div class="kv"><span class="mut">Phí giao hàng</span><b id="sf">0 đ</b></div>
+    <div class="kv"><span class="mut">Số sách</span><b id="sn">0</b></div><div class="kv"><span class="mut">Khối lượng</span><b id="sw">0 kg</b></div><div class="kv"><span class="mut">Tạm tính</span><b id="ss">0 đ</b></div><div class="kv"><span class="mut">Phí giao hàng (SPX)</span><b id="sf">0 đ</b></div>
+    <div class="kv"><span class="mut">Dự kiến nhận</span><b id="seta" style="font-size:13.5px">—</b></div>
     <div class="kv total"><span>Tổng thanh toán</span><span id="st">0 đ</span></div>
     <button class="lg" style="width:100%;margin-top:14px" id="go">Xác nhận đặt hàng</button>
     <p class="mut" id="fh" style="font-size:12px;margin:10px 0 0"></p><p class="mut" style="font-size:12px;margin:10px 0 0">Bạn có thể hủy đơn hoặc đổi địa chỉ miễn là đơn chưa bàn giao cho SPX.</p></div></div>
@@ -35,11 +51,13 @@
 (function(){var f=document.getElementById('co'),q=f.querySelectorAll('input[data-price]'),prov=document.getElementById('prov'),fees=null,err='',timer=null,seq=0;
 function vnd(n){return n.toLocaleString('vi-VN')+' đ'}
 function cart(){var s=0,n=0,w=0;q.forEach(function(i){var v=Math.max(parseInt(i.value)||0,0);s+=v*i.dataset.price;w+=v*i.dataset.weight;n+=v});return{s:s,n:n,w:w}}
-function render(){var c=cart(),r=f.querySelector('input[name=service]:checked'),fe=(fees&&r&&fees[r.value])||0;
+function render(){var c=cart(),r=f.querySelector('input[name=service]:checked'),fe=(fees&&r&&fees[r.value])||0,p=prov.value.trim().toLowerCase().replace(/[\s.]/g,'');
+  var same=p==='tphcm'||p==='hcm'||p==='hochiminh';
+  var etaText=!fees?'—':(r&&r.value==='Nhanh'?(same?'1 ngày (nội tỉnh)':'2–3 ngày (liên tỉnh)'):(same?'1–3 ngày (nội tỉnh)':'3–5 ngày (liên tỉnh)'));
   f.querySelectorAll('[data-fee-for]').forEach(function(el){el.textContent=fees?('Phí '+vnd(fees[el.dataset.feeFor])):'Nhập sách và tỉnh/thành để tính phí'});
   document.getElementById('sn').textContent=c.n;document.getElementById('sw').textContent=(c.w/1000).toLocaleString('vi-VN',{maximumFractionDigits:2})+' kg';
-  document.getElementById('ss').textContent=vnd(c.s);document.getElementById('sf').textContent=fees?vnd(fe):'—';document.getElementById('st').textContent=vnd(c.s+fe);
-  document.getElementById('fh').textContent=err||'Phí do hệ thống giao hàng tính theo cân nặng và nơi nhận.';
+  document.getElementById('ss').textContent=vnd(c.s);document.getElementById('sf').textContent=fees?vnd(fe):'—';document.getElementById('seta').textContent=etaText;document.getElementById('st').textContent=vnd(c.s+fe);
+  document.getElementById('fh').textContent=err||'Phí do hệ thống giao hàng (BS6) tính tự động theo cân nặng sách và vùng giao của SPX.';
   document.getElementById('go').disabled=!c.n||!!err}
 function ask(){var c=cart(),p=prov.value.trim(),id=++seq;fees=null;err='';
   if(!c.n||!p){render();return}

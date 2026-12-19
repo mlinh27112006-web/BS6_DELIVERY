@@ -1,51 +1,266 @@
 {% extends "admin/base_admin.html" %}
-{% from "_macros.html" import ico with context %}{% block title %}Đối soát COD & Phí SPX — Quản trị viên{% endblock %}
+{% from "_macros.html" import badge, ico with context %}
+{% block title %}Đối soát COD & Phí SPX — Quản trị viên{% endblock %}
 {% block body %}
-<div class="page-h"><div><h1>Đối soát tiền thu hộ COD &amp; phí SPX</h1>
-  <p>SPX phải chuyển = tiền thu hộ COD, trừ phí SPX nếu hai bên thỏa thuận trừ thẳng vào COD.</p></div>
-  <a class="btn sec" href="{{ url_for('admin.cod_csv', f=mode) }}">{{ ico('download') }}Tải CSV (Excel)</a></div>
-<div class="tabs">
-  {% for k, l in [('', 'Tất cả'), ('pending', 'Chưa chuyển tiền'), ('diff', 'Lệch tiền'), ('done', 'Đã khớp')] %}<a href="{{ url_for('admin.cod', f=k) }}" class="{{ 'on' if mode == k }}">{{ l }} ({{ counts[k] }})</a>{% endfor %}</div>
+<div class="page-h">
+  <div>
+    <h1>Đối soát tiền thu hộ COD &amp; phí SPX</h1>
+    <p>Kiểm tra sao kê tiền thu hộ từ SPX Express, theo dõi chênh lệch cước và khóa sổ từng vận đơn.</p>
+  </div>
+  <div class="row">
+    <a class="btn sec" href="{{ url_for('admin.cod_print', f=mode, q=q) }}" target="_blank" rel="noopener">{{ ico('printer') }}In biên bản đối soát</a>
+    <a class="btn sec" href="{{ url_for('admin.cod_csv', f=mode, q=q) }}">{{ ico('download') }}Tải CSV (Excel)</a>
+  </div>
+</div>
+
+<div class="scope-strip">
+  <span><b>Quy tắc đối soát:</b> SPX phải chuyển = <b>COD thu hộ</b> (trừ <b>Phí SPX</b> nếu thỏa thuận <b>Trừ vào COD</b>). Mỗi khoản chỉ ghi nhận 1 lần để giữ nguyên lịch sử kiểm toán.</span>
+  <span class="scope-pill">{{ ico('shield') }}Chỉ Quản trị viên (ADMIN)</span>
+</div>
+
+<details class="card cod-guide">
+  <summary>{{ ico('info') }} Hướng dẫn nhanh quy trình đối soát COD &amp; phí SPX</summary>
+  <ol class="cod-steps-list">
+    <li><b>Lấy sao kê SPX:</b> Đối chiếu từng mã <code>SPXVN...</code> theo bảng sao kê thanh toán của SPX (thường đối soát định kỳ).</li>
+    <li><b>Nhập Phí SPX trước (nếu có):</b> Với đơn <i>Trừ vào COD</i>, bắt buộc bấm <b>Lưu phí</b> trước rồi mới ghi nhận tiền chuyển (hệ thống sẽ tự tính lại <i>SPX phải chuyển</i>). Với đơn <i>Chuyển khoản hằng tháng</i>, lưu phí rồi bấm <b>Xác nhận đã trả phí</b> khi shop thanh toán cước cuối tháng.</li>
+    <li><b>Ghi nhận tiền SPX chuyển:</b> Nhập số tiền thực nhận trên sao kê và ngày nhận tiền (có thể chọn nhiều đơn để bấm <b>Ghi nhận nhận đủ hàng loạt</b>). Nếu SPX chuyển thiếu/thừa, hệ thống tự gắn nhãn <b>Lệch tiền</b> ở tab <i>Lệch tiền</i>.</li>
+    <li><b>Đơn Online &amp; Hoàn trả:</b> Chuyển sang tab <b>Đơn khác (Online / Hoàn)</b> để nhập và đánh dấu trả phí vận chuyển cho các đơn không phát sinh thu hộ COD.</li>
+  </ol>
+</details>
+
+{% if mode == 'other_fees' %}
 <div class="grid" style="margin-bottom:18px">
-  <div class="stat"><b>{{ money(total.cod) }}</b><span>Tiền thu hộ (đang lọc)</span></div>
-  <div class="stat"><b>{{ money(total.expected) }}</b><span>SPX phải chuyển</span></div>
-  <div class="stat"><b>{{ money(total.got) }}</b><span>SPX đã chuyển</span></div></div>
+  <div class="stat"><b>{{ other_total.count }}</b><span>Đơn Online / Hoàn trả</span></div>
+  <div class="stat"><b>{{ money(other_total.shipping_charged) }}</b><span>Phí ship đã thu khách</span></div>
+  <div class="stat"><b>{{ money(other_total.fee_total) }}</b><span>Tổng phí SPX đã nhập</span></div>
+  <div class="stat {{ 'hot' if other_total.fee_unpaid or other_total.fee_missing }}">
+    <b>{{ money(other_total.fee_unpaid) }}</b>
+    <span>Phí SPX chưa trả{% if other_total.fee_missing %} · {{ other_total.fee_missing }} đơn chưa nhập phí{% endif %}</span>
+  </div>
+</div>
+{% else %}
+<div class="grid" style="margin-bottom:18px">
+  <div class="stat"><b>{{ money(total.cod) }}</b><span>Thu hộ COD ({{ total.count }} đơn)</span></div>
+  <div class="stat"><b>{{ money(total.expected) }}</b><span>SPX phải chuyển{% if total.wait %} · chờ {{ money(total.wait) }}{% endif %}</span></div>
+  <div class="stat"><b>{{ money(total.got) }}</b><span>SPX đã chuyển thực tế</span></div>
+  <div class="stat {{ 'hot' if total.diff != 0 or total.diff_count }}">
+    <b>{% if total.diff > 0 %}+{{ money(total.diff) }}{% elif total.diff < 0 %}-{{ money(-total.diff) }}{% else %}0 đ{% endif %}</b>
+    <span>Chênh lệch cộng dồn{% if total.diff_count %} · {{ total.diff_count }} đơn lệch{% endif %}</span>
+  </div>
+  <div class="stat {{ 'hot' if total.overdue_count or total.fee_missing }}">
+    <b>{{ money(total.fee_unpaid) }}</b>
+    <span>Phí SPX chưa trả{% if total.fee_missing %} · {{ total.fee_missing }} thiếu phí{% endif %}{% if total.overdue_count %} · {{ total.overdue_count }} quá hạn{% endif %}</span>
+  </div>
+</div>
+{% endif %}
+
+<div class="toolbar" style="margin-bottom:12px">
+  <div class="tabs" style="margin-bottom:0">
+    {% for k, l in [
+      ('', 'Tất cả COD'),
+      ('pending', 'Chưa chuyển tiền'),
+      ('overdue', 'Quá hạn > ' ~ overdue_days ~ ' ngày'),
+      ('diff', 'Lệch tiền'),
+      ('done', 'Đã khớp'),
+      ('unpaid_fee', 'Chưa xong phí'),
+      ('other_fees', 'Đơn khác (Online / Hoàn)')
+    ] %}
+    <a href="{{ url_for('admin.cod', f=k, q=q if q else None) }}" class="{{ 'on' if mode == k }}">{{ l }} ({{ counts[k] }})</a>
+    {% endfor %}
+  </div>
+  <form method="get" action="{{ url_for('admin.cod') }}">
+    {% if mode %}<input type="hidden" name="f" value="{{ mode }}">{% endif %}
+    <input name="q" value="{{ q }}" aria-label="Tìm theo mã vận đơn, mã SPX, mã đơn hoặc tên người nhận">
+    <button>{{ ico('search') }}Tìm</button>
+    {% if q %}<a class="btn sec" href="{{ url_for('admin.cod', f=mode if mode else None) }}">Xóa lọc</a>{% endif %}
+  </form>
+</div>
+
+{% if mode == 'other_fees' %}
 <div class="card">
-  <table>
-    <tr><th>Vận đơn</th><th>Thu hộ COD</th><th>SPX phải chuyển</th><th>SPX đã chuyển</th><th>Chênh lệch</th><th>Phí SPX</th><th>Nghiệp vụ đối soát</th></tr>
-    {% for r in rows %}
+  <div class="panel-h" style="justify-content:space-between;flex-wrap:wrap">
+    <h2>Phí SPX cho đơn Online &amp; đơn Hoàn trả</h2>
+    <span class="mut" style="font-size:13px">Không phát sinh thu hộ COD, nhưng shop vẫn theo dõi &amp; trả phí vận chuyển SPX.</span>
+  </div>
+  <div class="tbl-wrap">
+  <table class="cod-tbl">
+    <tr><th>Vận đơn</th><th>Loại &amp; Trạng thái</th><th>Phí thu khách</th><th>Phí SPX thực tế</th><th>Đối chiếu cước</th><th>Cập nhật phí SPX</th></tr>
+    {% for r in other_rows %}
     <tr>
-      <td><a href="{{ url_for('admin.shipment_detail', sid=r.shipment_id) }}"><b>{{ r.tracking_code }}</b></a><br><span class="mut">Giao {{ r.delivered_at|vdt }}</span></td>
-      <td>{{ money(r.cod_amount) }}</td>
-      <td><b>{{ money(r.expected_remit) }}</b></td>
-      <td>{% if r.cod_remitted %}{{ money(r.remitted_amount) }}<br><span class="mut">Ngày {{ r.remitted_at|vday }}</span>{% else %}<span class="warn">Chưa chuyển</span>{% endif %}</td>
-      <td>{% if r.difference is not none %}<span class="{{ 'warn' if r.difference != 0 }}">{{ money(r.difference) if r.difference >= 0 else '-' ~ money(-r.difference) }}</span>{% else %}—{% endif %}</td>
-      <td>{{ money(r.carrier_fee) if r.carrier_fee is not none else '—' }}<br><span class="mut">{{ SET_VI[r.fee_settlement] }} · {{ FEE_VI[r.fee_status] }}</span></td>
       <td>
+        <a href="{{ url_for('admin.shipment_detail', sid=r.shipment_id) }}"><b>{{ r.tracking_code }}</b></a>
+        {% if r.carrier_tracking_no %}<br><span class="mono mut" style="font-size:12px">{{ r.carrier_tracking_no }}</span>{% endif %}
+        <br><span class="mut" style="font-size:12.5px">#{{ r.order_id }} · {{ r.receiver_name }} ({{ r.ship_province }})</span>
+      </td>
+      <td>
+        <span class="scope-pill">{{ 'Online' if r.payment_method == 'ONLINE' else 'COD (Hoàn)' }}</span>
+        <div style="margin-top:5px">{{ badge(r.status) }}</div>
+        <span class="mut" style="font-size:12px">{{ (r.returned_at if r.status == 'RETURNED' else r.delivered_at)|vday }}</span>
+      </td>
+      <td>{{ money(r.shipping_fee) }}</td>
+      <td>
+        {% if r.carrier_fee is not none %}<b>{{ money(r.carrier_fee) }}</b>{% else %}<span class="warn">Chưa nhập</span>{% endif %}
+        <br><span class="mut" style="font-size:12px">{{ SET_VI[r.fee_settlement] }} · {{ FEE_VI[r.fee_status] }}</span>
+      </td>
+      <td>
+        {% if r.fee_gap is none %}<span class="mut">—</span>
+        {% elif r.fee_gap > 0 %}<span class="diff-pill diff-ok">Dư +{{ money(r.fee_gap) }}</span>
+        {% elif r.fee_gap < 0 %}<span class="diff-pill diff-short">Bù {{ money(-r.fee_gap) }}</span>
+        {% else %}<span class="diff-pill diff-ok">Vừa đủ</span>{% endif %}
+      </td>
+      <td class="cod-actions">
         {% if r.fee_status == 'UNPAID' %}
-          <form method="post" action="{{ url_for('admin.fee', sid=r.shipment_id) }}" class="row" style="margin-bottom:6px">
-            <input type="hidden" name="csrf" value="{{ csrf }}">
-            <input type="number" name="fee" min="0">
+          <form method="post" action="{{ url_for('admin.fee', sid=r.shipment_id) }}" class="cod-form">
+            <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="f" value="{{ mode }}"><input type="hidden" name="q" value="{{ q }}">
+            <input type="number" name="fee" min="0" required value="{{ r.carrier_fee if r.carrier_fee is not none else '' }}" aria-label="Phí SPX cho {{ r.tracking_code }}">
             <button class="sec">Lưu phí</button>
           </form>
           {% if r.fee_settlement == 'MONTHLY_TRANSFER' and r.carrier_fee is not none %}
-          <form method="post" action="{{ url_for('admin.fee_paid', sid=r.shipment_id) }}" style="margin-bottom:6px">
-            <input type="hidden" name="csrf" value="{{ csrf }}">
-            <button class="sec">Xác nhận đã trả phí</button>
+          <form method="post" action="{{ url_for('admin.fee_paid', sid=r.shipment_id) }}" class="cod-form" style="margin-top:6px">
+            <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="f" value="{{ mode }}"><input type="hidden" name="q" value="{{ q }}">
+            <button class="sec">{{ ico('check') }}Xác nhận đã trả phí</button>
           </form>
           {% endif %}
-        {% endif %}
-        {% if not r.cod_remitted %}
-          <form method="post" action="{{ url_for('admin.remit', sid=r.shipment_id) }}" class="row">
-            <input type="hidden" name="csrf" value="{{ csrf }}">
-            <input type="number" name="amount" min="0" value="{{ r.expected_remit }}">
-            <input type="date" name="remitted_at" required>
-            <button>Ghi nhận tiền SPX chuyển</button>
-          </form>
+        {% else %}
+          <span class="badge b-DELIVERED">Đã thanh toán phí</span>
         {% endif %}
       </td>
     </tr>
-    {% else %}<tr><td colspan="7" class="mut">Chưa có vận đơn COD nào đã giao thành công cần đối soát.</td></tr>{% endfor %}
+    {% else %}
+    <tr><td colspan="6" class="mut" style="text-align:center;padding:30px">Chưa có đơn Online đã giao hoặc đơn Hoàn trả nào cần đối chiếu phí.</td></tr>
+    {% endfor %}
   </table>
+  </div>
 </div>
+{% else %}
+<div class="card">
+  <div class="panel-h" style="justify-content:space-between;flex-wrap:wrap">
+    <h2>Bảng đối soát vận đơn COD đã giao ({{ rows|length }})</h2>
+    {% if total.ready_count > 0 %}<span class="mut" style="font-size:13px">Có <b>{{ total.ready_count }}</b> đơn sẵn sàng tick chọn để ghi nhận nhận đủ hàng loạt theo sao kê ngày.</span>{% endif %}
+  </div>
+  <div class="tbl-wrap">
+  <table class="cod-tbl">
+    <tr>
+      <th style="width:32px">{% if total.ready_count > 0 %}<input type="checkbox" id="cod-all" aria-label="Chọn tất cả vận đơn sẵn sàng">{% endif %}</th>
+      <th>Vận đơn</th>
+      <th>Thu hộ COD</th>
+      <th>Phí SPX &amp; cước</th>
+      <th>SPX phải chuyển</th>
+      <th>SPX đã chuyển / Lệch</th>
+      <th>Thao tác đối soát</th>
+    </tr>
+    {% for r in rows %}
+    <tr class="{{ 'row-overdue' if r.is_overdue else ('row-diff' if r.cod_remitted and r.difference != 0 else '') }}">
+      <td>
+        {% if r.ready_for_remit %}
+          <input type="checkbox" class="cod-pick" form="batch-remit-form" name="sid" value="{{ r.shipment_id }}" aria-label="Chọn {{ r.tracking_code }}">
+        {% endif %}
+      </td>
+      <td>
+        <a href="{{ url_for('admin.shipment_detail', sid=r.shipment_id) }}"><b>{{ r.tracking_code }}</b></a>
+        {% if r.carrier_tracking_no %}<br><span class="mono mut" style="font-size:12px">{{ r.carrier_tracking_no }}</span>{% endif %}
+        <br><span class="mut" style="font-size:12.5px">#{{ r.order_id }} · {{ r.receiver_name }} ({{ r.ship_province }})</span>
+        <br><span class="mut" style="font-size:12px">Giao {{ r.delivered_at|vdt }}</span>
+        {% if r.is_overdue %}<br><span class="chip late" style="margin-top:4px">{{ ico('clock') }}Quá hạn ({{ r.days_waiting }} ngày)</span>{% endif %}
+      </td>
+      <td><b>{{ money(r.cod_amount) }}</b></td>
+      <td>
+        {% if r.carrier_fee is not none %}<b>{{ money(r.carrier_fee) }}</b>{% else %}<span class="warn">Chưa nhập</span>{% endif %}
+        <br><span class="mut" style="font-size:12px">Thu khách: {{ money(r.shipping_fee) }}</span>
+        {% if r.fee_gap is not none %}
+          <br>{% if r.fee_gap > 0 %}<span class="fee-gap ok">Dư cước +{{ money(r.fee_gap) }}</span>{% elif r.fee_gap < 0 %}<span class="fee-gap bad">Bù cước {{ money(-r.fee_gap) }}</span>{% else %}<span class="fee-gap">Cước hòa</span>{% endif %}
+        {% endif %}
+        <br><span class="mut" style="font-size:12px">{{ SET_VI[r.fee_settlement] }} · {{ FEE_VI[r.fee_status] }}</span>
+      </td>
+      <td>
+        <b>{{ money(r.expected_remit) }}</b>
+        {% if r.fee_settlement == 'NET_FROM_COD' %}
+          <br><span class="mut" style="font-size:11.5px">{{ 'Đã trừ phí SPX' if r.carrier_fee is not none else 'Tạm tính (chưa nhập phí)' }}</span>
+        {% else %}
+          <br><span class="mut" style="font-size:11.5px">Giữ nguyên COD</span>
+        {% endif %}
+      </td>
+      <td>
+        {% if r.cod_remitted %}
+          <b>{{ money(r.remitted_amount) }}</b>
+          <br><span class="mut" style="font-size:12px">Ngày {{ r.remitted_at|vday }}</span>
+          <br>
+          {% if r.difference == 0 %}
+            <span class="diff-pill diff-ok">Khớp (0 đ)</span>
+          {% elif r.difference < 0 %}
+            <span class="diff-pill diff-short">Thiếu -{{ money(-r.difference) }}</span>
+          {% else %}
+            <span class="diff-pill diff-over">Thừa +{{ money(r.difference) }}</span>
+          {% endif %}
+        {% else %}
+          <span class="warn">Chưa chuyển</span>
+          <br><span class="mut" style="font-size:12px">Chờ {{ r.days_waiting }} ngày</span>
+        {% endif %}
+      </td>
+      <td class="cod-actions">
+        {% if r.fee_status == 'UNPAID' %}
+          <div class="cod-step-lbl">{% if r.fee_settlement == 'NET_FROM_COD' and r.carrier_fee is none %}1. Nhập phí SPX (bắt buộc trước){% else %}Phí SPX thực tế{% endif %}</div>
+          <form method="post" action="{{ url_for('admin.fee', sid=r.shipment_id) }}" class="cod-form">
+            <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="f" value="{{ mode }}"><input type="hidden" name="q" value="{{ q }}">
+            <input type="number" name="fee" min="0" required value="{{ r.carrier_fee if r.carrier_fee is not none else '' }}" aria-label="Phí SPX cho {{ r.tracking_code }}">
+            <button class="sec">Lưu phí</button>
+          </form>
+          {% if r.fee_settlement == 'MONTHLY_TRANSFER' and r.carrier_fee is not none %}
+          <form method="post" action="{{ url_for('admin.fee_paid', sid=r.shipment_id) }}" class="cod-form" style="margin-top:6px">
+            <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="f" value="{{ mode }}"><input type="hidden" name="q" value="{{ q }}">
+            <button class="sec">{{ ico('check') }}Xác nhận đã trả phí</button>
+          </form>
+          {% endif %}
+        {% endif %}
+
+        {% if not r.cod_remitted %}
+          {% if r.fee_settlement == 'NET_FROM_COD' and r.carrier_fee is none %}
+            <div class="cod-wait-fee">{{ ico('alert') }}<span>Nhập &amp; lưu phí SPX trước rồi mới ghi nhận tiền chuyển.</span></div>
+          {% else %}
+            <div class="cod-step-lbl" style="{% if r.fee_status == 'UNPAID' %}margin-top:8px{% endif %}">Ghi nhận tiền SPX chuyển</div>
+            <form method="post" action="{{ url_for('admin.remit', sid=r.shipment_id) }}" class="cod-form">
+              <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="f" value="{{ mode }}"><input type="hidden" name="q" value="{{ q }}">
+              <input type="number" name="amount" min="0" max="{{ r.cod_amount }}" value="{{ r.expected_remit }}" required aria-label="Số tiền SPX chuyển cho {{ r.tracking_code }}">
+              <input type="date" name="remitted_at" value="{{ today }}" max="{{ today }}" required aria-label="Ngày nhận tiền">
+              <button>Ghi nhận</button>
+            </form>
+          {% endif %}
+        {% endif %}
+
+        {% if r.is_settled %}
+          {% if r.difference != 0 %}
+            <span class="badge b-FAILED">Lệch tiền — kiểm tra SPX</span>
+          {% else %}
+            <span class="badge b-DELIVERED">Đã đối soát xong</span>
+          {% endif %}
+        {% endif %}
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="7" class="mut" style="text-align:center;padding:30px">Không có vận đơn COD nào phù hợp bộ lọc hiện tại.</td></tr>
+    {% endfor %}
+  </table>
+  </div>
+
+  {% if total.ready_count > 0 %}
+  <form id="batch-remit-form" method="post" action="{{ url_for('admin.remit_batch') }}" class="bulk">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="f" value="{{ mode }}"><input type="hidden" name="q" value="{{ q }}">
+    <span id="cod-cnt" class="mut">Chưa chọn vận đơn nào</span>
+    <span class="sp"></span>
+    <label class="chk">Ngày nhận tiền sao kê:
+      <input type="date" name="remitted_at" value="{{ today }}" max="{{ today }}" required>
+    </label>
+    <button id="cod-batch-btn" disabled>{{ ico('wallet') }}Ghi nhận nhận đủ (hàng loạt)</button>
+  </form>
+  <script>(function(){
+    var all=document.getElementById('cod-all'),picks=document.querySelectorAll('.cod-pick'),cnt=document.getElementById('cod-cnt'),btn=document.getElementById('cod-batch-btn');
+    if(!all||!btn)return;
+    function sync(){var n=document.querySelectorAll('.cod-pick:checked').length;cnt.textContent=n?('Đã chọn '+n+' vận đơn (ghi nhận đúng số phải chuyển)'):'Chưa chọn vận đơn nào';btn.disabled=!n;all.checked=n>0&&n===picks.length}
+    all.addEventListener('change',function(){picks.forEach(function(i){i.checked=all.checked});sync()});
+    picks.forEach(function(i){i.addEventListener('change',sync)});
+    sync();
+  })();</script>
+  {% endif %}
+</div>
+{% endif %}
 {% endblock %}

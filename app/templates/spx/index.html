@@ -9,10 +9,16 @@
   <p>Màn hình bưu cục: mỗi kiện shop đã gửi cho SPX sẽ đi qua các bước nhận kiện, trung chuyển, đi giao rồi giao thành công hoặc thất bại. Mỗi bước bạn bấm sẽ được báo về cho shop.</p></div></div>
 
 <h2 style="margin:6px 0 8px">Kiện đang vận chuyển <span class="mut">({{ live|length }})</span></h2>
-{% for p in live %}{% set s = p.s %}<div class="card">
+{% for p in live %}{% set s = p.s %}{% set rank = {'RECEIVED': 0, 'TRANSIT': 1, 'OUT': 2, 'FAILED': 2}[p.stage] %}<div class="card">
   <div class="row" style="justify-content:space-between;align-items:center">
-    <div><b style="font-size:18px">{{ s.carrier_tracking_no }}</b><br><span class="mut">Người nhận {{ s.receiver_name }} · {{ s.receiver_phone }}<br>{{ s.ship_street }}, {{ s.ship_ward }}, {{ s.ship_province }}</span></div>
-    <div style="text-align:right"><span class="chip">{{ p.label }}</span><br><span class="mut">{% if s.payment_method == 'COD' %}Thu hộ {{ money(s.cod_amount) }}{% else %}Đã thanh toán online{% endif %}{% if s.attempt_count %} · giao lỗi {{ s.attempt_count }}/{{ max_attempts }} lần{% endif %}</span></div></div>
+    <div><b class="mono" style="font-size:18px">{{ s.carrier_tracking_no }}</b> <span class="mut" style="font-size:12.5px">· {{ s.tracking_code }}</span><br><span class="mut">Người nhận {{ s.receiver_name }} · {{ s.receiver_phone }}<br>{{ s.ship_street }}, {{ s.ship_ward }}, {{ s.ship_province }}</span></div>
+    <div style="text-align:right"><span class="chip {{ 'late' if p.stage == 'FAILED' }}">{{ p.label }}</span><br><span class="mut">{% if s.payment_method == 'COD' %}Thu hộ {{ money(s.cod_amount) }}{% else %}Đã thanh toán online{% endif %}{% if s.attempt_count %} · giao lỗi {{ s.attempt_count }}/{{ max_attempts }} lần{% endif %}</span></div></div>
+  <div class="spx-flow">
+    <span class="spx-step {{ 'now' if rank == 0 else 'done' }}">1. Nhận kiện</span>
+    <span class="spx-step {{ 'now' if rank == 1 else ('done' if rank > 1 else '') }}">2. Trung chuyển</span>
+    <span class="spx-step {{ 'bad' if p.stage == 'FAILED' else ('now' if rank == 2 else '') }}">{{ '3. Giao thất bại' if p.stage == 'FAILED' else '3. Đang đi giao' }}</span>
+    <span class="spx-step">4. Kết thúc</span>
+  </div>
   <div class="row" style="margin-top:14px;align-items:flex-end">
     {% for ev in p.actions %}{% if ev != 'DELIVERY_FAILED' %}
     <form method="post" action="{{ url_for('spx.step') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="shipment_id" value="{{ s.shipment_id }}"><input type="hidden" name="event" value="{{ ev }}">
@@ -23,6 +29,7 @@
       <button class="dng">Giao thất bại</button></form>
     {% endif %}{% endfor %}
   </div>
+  <div class="wh-log">Mỗi nút bấm gửi <code>POST /api/spx/webhook</code> kèm chữ ký <code>X-Signature (HMAC-SHA256)</code> về kho BookShop.</div>
 </div>
 {% else %}<div class="card"><p style="margin:0">Chưa có kiện nào ở SPX.</p><p class="mut" style="margin:8px 0 0">Nhân viên kho cần tạo vận đơn rồi bấm <b>Gửi đơn cho SPX</b>. Kiện sẽ hiện ở đây sau khi tải lại trang.</p>
   <p style="margin:12px 0 0"><a class="btn" href="{{ url_for('warehouse.dashboard') }}">Mở trang kho</a></p></div>{% endfor %}

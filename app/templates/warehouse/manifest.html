@@ -1,0 +1,56 @@
+{% extends "warehouse/base_warehouse.html" %}{% from "_macros.html" import badge, ico with context %}
+{% block title %}Biên bản bàn giao SPX — Kho{% endblock %}
+{% block body %}
+<div class="page-h">
+  <div>
+    <h1>Biên bản bàn giao cho SPX Express</h1>
+    <p>Danh sách đối chiếu số kiện khi bưu tá SPX tới kho shop nhận hàng (ngày {{ today|vday }}).</p>
+  </div>
+  <div class="row">
+    <a class="btn sec" href="{{ url_for('warehouse.manifest', scope='today' if scope == 'all' else 'all') }}">
+      {{ 'Xem riêng kiện hôm nay' if scope == 'all' else 'Xem tất cả kiện đang giao' }}
+    </a>
+    {% if rows %}
+      <a class="btn sec" href="{{ url_for('warehouse.labels', ids=rows|map(attribute='shipment_id')|join(',')) }}" target="_blank" rel="noopener">{{ ico('printer') }}In tất cả tem A6</a>
+      <button type="button" onclick="window.print()">{{ ico('printer') }}In biên bản bàn giao</button>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid" style="margin-bottom:18px">
+  <div class="stat"><b>{{ rows|length }}</b><span>Tổng số kiện bàn giao</span></div>
+  <div class="stat"><b>{{ money(total_cod) }}</b><span>Tổng tiền thu hộ (COD)</span></div>
+  <div class="stat"><b>SPX Express</b><span>Đơn vị vận chuyển bên thứ 3</span></div>
+</div>
+
+<div class="card">
+  <div class="panel-h" style="justify-content:space-between">
+    <h2>Danh sách kiện bàn giao ({{ rows|length }} kiện)</h2>
+    <span class="mut" style="font-size:13px">Bên gửi: <b>{{ shop.name }}</b>{% if shop.phone %} · {{ shop.phone }}{% endif %}</span>
+  </div>
+  <table>
+    <tr><th>STT</th><th>Mã vận đơn SPX</th><th>Mã đơn shop</th><th>Người nhận &amp; Tỉnh/TP</th><th>Gói</th><th>Thu hộ COD</th><th>Bàn giao lúc</th><th>Trạng thái</th></tr>
+    {% for s in rows %}
+    <tr>
+      <td>{{ loop.index }}</td>
+      <td><a href="{{ url_for('warehouse.shipment_detail', sid=s.shipment_id) }}"><b class="mono">{{ s.carrier_tracking_no }}</b></a></td>
+      <td class="mut">{{ s.tracking_code }} (#{{ s.order_id }})</td>
+      <td><b>{{ s.receiver_name }}</b><br><span class="mut" style="font-size:12.5px">{{ s.receiver_phone }} · {{ s.ship_province }}</span></td>
+      <td>{{ s.service }}</td>
+      <td><b>{{ money(s.cod_amount) if s.cod_amount else 'Đã trả' }}</b></td>
+      <td class="mut">{{ s.handed_over_at|vdt }}</td>
+      <td>{{ badge(s.status) }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="8" class="mut" style="text-align:center;padding:34px">Chưa có kiện hàng nào đã gửi cho SPX để lập biên bản bàn giao.</td></tr>
+    {% endfor %}
+  </table>
+
+  {% if rows %}
+  <div class="sign-grid">
+    <div class="sign-box"><b>Đại diện kho shop ({{ shop.name }})</b><span>Ký, ghi rõ họ tên</span></div>
+    <div class="sign-box"><b>Bưu tá nhận hàng (SPX Express)</b><span>Ký, ghi rõ họ tên &amp; mã nhân viên</span></div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
