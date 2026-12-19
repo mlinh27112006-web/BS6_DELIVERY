@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% from "_macros.html" import badge with context %}{% block body %}
+<div class="card"><h1>Tra cứu vận đơn</h1><form method="get" class="row"><input name="code" value="{{ code }}" placeholder="Nhập mã tra cứu, ví dụ BS6-K7M2Q9X4TP" style="min-width:320px"><button>Tra cứu</button></form>
+{% if blocked %}<p class="flash error">Bạn đã tra cứu sai quá nhiều lần. Vui lòng thử lại sau 5 phút.</p>{% endif %}</div>
+{% if v %}{% set s = v.s %}<div class="card"><h2>{{ s.tracking_code }} {{ badge(s.status) }}</h2>
+<p class="mut">Bàn giao cho SPX: {{ s.handed_over_at or '—' }} · Giao xong: {{ s.delivered_at or '—' }}{% if s.carrier_tracking_no %} · Mã SPX: {{ s.carrier_tracking_no }}{% endif %}</p>
+{% if v.level == 'public' %}<table><tr><th>Người nhận</th><td>{{ v.masked_name }} · {{ v.masked_phone }}</td></tr><tr><th>Khu vực</th><td>{{ s.ship_province }}</td></tr></table>
+<p class="mut">Đăng nhập bằng tài khoản chủ đơn để xem địa chỉ, sách và tiền thu hộ.</p>
+{% else %}<table><tr><th>Người nhận</th><td>{{ s.receiver_name }} · {{ s.receiver_phone }}</td></tr><tr><th>Địa chỉ</th><td>{{ s.ship_street }}, {{ s.ship_ward }}, {{ s.ship_province }}</td></tr>
+<tr><th>Gói giao</th><td>{{ s.service }} · phí {{ money(s.shipping_fee) }}</td></tr><tr><th>Tiền thu hộ</th><td>{{ money(s.cod_amount) if s.cod_amount else 'Không (đã thanh toán trước)' }}</td></tr></table>{% endif %}</div>
+{% if v.books %}<div class="card"><h2>Sách trong đơn</h2><table><tr><th>Sách</th><th>SL</th><th>Đơn giá</th></tr>{% for i in v.books %}<tr><td>{{ i.title }}<br><span class="mut">{{ i.author }}</span></td><td>{{ i.quantity }}</td><td>{{ money(i.unit_price) }}</td></tr>{% endfor %}</table></div>{% endif %}
+<div class="card"><h2>Hành trình</h2><ul class="timeline">{% for l in v.logs %}<li><b>{{ STATUS_VI[l.status] }}</b> · {{ l.location }}{% if l.note %} · {{ l.note }}{% endif %}<br><span class="mut">{{ l.event_at }}</span></li>{% endfor %}</ul></div>{% endif %}{% endblock %}

@@ -118,6 +118,18 @@ def run_script(db, text):
         db.raw.executescript(text)
 
 
+UPGRADE_FILES = ('05_upgrade_incidents.sql',)
+
+
+def apply_upgrades(db, sql_dir):
+    """Chay cac file nang cap (CREATE ... IF NOT EXISTS) de CSDL cu theo kip ma nguon moi."""
+    import os
+    for name in UPGRADE_FILES:
+        with open(os.path.join(sql_dir, name), encoding='utf8') as f:
+            text = f.read()
+        run_script(db, pg_to_sqlite(text) if db.backend == 'sqlite' else text)
+
+
 # ---- dich script PostgreSQL -> SQLite (chi dung cho test, de co mot nguon su that duy nhat) ----
 def pg_to_sqlite(text):
     t = re.sub(r'CREATE OR REPLACE FUNCTION.*?\$\$ LANGUAGE plpgsql;', '', text, flags=re.S)

@@ -5,7 +5,7 @@
   <h1>Sách đến tay bạn, từng chặng đều theo dõi được.</h1>
   <p>Đặt sách trực tuyến, giao bởi SPX Express. Nhập mã vận đơn để xem hành trình ngay — không cần đăng nhập.</p>
   <form class="search" action="{{ url_for('public.track_public') }}" method="get">{{ ico('search') }}
-    <input name="code" placeholder="Nhập mã vận đơn, ví dụ BS6-K7M2Q9X4TP" autocomplete="off" aria-label="Mã vận đơn" required>
+    <input name="code" autocomplete="off" aria-label="Mã vận đơn" required>
     <button class="lg">Tra cứu</button></form>
   <div class="ctas"><a class="btn" href="{{ url_for('public.register') }}" style="background:#fff;color:var(--pri-d)">Tạo tài khoản để đặt sách</a><a class="btn sec" href="{{ url_for('public.customer_login') }}">Đăng nhập</a></div>
 </section>

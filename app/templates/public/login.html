@@ -6,8 +6,8 @@
   <p class="mut">Mỗi vai trò sau khi đăng nhập sẽ vào <b>khu vực trang riêng biệt</b> tương ứng với quyền hạn.</p>
   <form method="post" id="loginForm">
     <input type="hidden" name="csrf" value="{{ csrf }}">
-    <p><input id="u" name="username" placeholder="Tên đăng nhập" required autofocus style="width:100%"></p>
-    <p><input id="p" name="password" type="password" placeholder="Mật khẩu" required style="width:100%"></p>
+    <p><input id="u" name="username" required autofocus style="width:100%"></p>
+    <p><input id="p" name="password" type="password" required style="width:100%"></p>
     <button style="width:100%">Đăng nhập</button>
   </form>
 

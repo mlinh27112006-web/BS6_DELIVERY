@@ -19,7 +19,7 @@
     </div>
   </div>
   <div class="order-f">
-    <span>{% if o.tracking_code %}Mã vận đơn: <a href="{{ url_for('customer.track', code=o.tracking_code) }}"><b class="code" style="font-size:15px">{{ o.tracking_code }}</b></a>{% else %}<span class="mut">Chưa có mã vận đơn</span>{% endif %}</span>
+    <span>{% if o.tracking_code %}Mã vận đơn: <a href="{{ url_for('customer.track', code=o.tracking_code) }}"><b class="code" style="font-size:15px">{{ code_of(o) }}</b></a>{% else %}<span class="mut">Chưa có mã vận đơn</span>{% endif %}</span>
     <span class="row">
       {% if o.tracking_code %}<a class="btn sec" href="{{ url_for('customer.track', code=o.tracking_code) }}">{{ ico('truck') }}Theo dõi</a>{% endif %}
     </span>
@@ -31,15 +31,15 @@
       <select name="reason_choice" required onchange="toggleCancelReason(this)">
         <option value="">Chọn lý do hủy đơn…</option>{% for r in cancel_reasons %}<option value="{{ r }}">{{ r }}</option>{% endfor %}<option value="OTHER">Lý do khác (tự nhập)…</option>
       </select>
-      <input name="reason" class="custom-reason" placeholder="Nhập lý do hủy của bạn" maxlength="255" style="display:none;min-width:240px">
+      <input name="reason" class="custom-reason" maxlength="255" style="display:none;min-width:240px">
       <button class="dng">Hủy đơn</button>
     </form>
     {% if o.ship_status == 'PREPARING' %}
     <details style="margin-top:10px"><summary>Đổi người nhận / địa chỉ giao hàng</summary>
       <form method="post" action="{{ url_for('customer.change_address', sid=o.shipment_id) }}" style="margin-top:10px">
         <input type="hidden" name="csrf" value="{{ csrf }}">
-        <div class="row"><input name="name" value="{{ o.receiver_name }}" required placeholder="Người nhận"><input name="phone" value="{{ o.receiver_phone }}" required maxlength="10" placeholder="SĐT 10 số">
-          <input name="street" value="{{ o.ship_street }}" required placeholder="Số nhà, đường"><input name="ward" value="{{ o.ship_ward }}" required placeholder="Phường/xã"><input type="hidden" name="province" value="{{ o.ship_province }}"><button class="sec">Lưu địa chỉ</button></div>
+        <div class="row"><input name="name" value="{{ o.receiver_name }}" required><input name="phone" value="{{ o.receiver_phone }}" required maxlength="10">
+          <input name="street" value="{{ o.ship_street }}" required><input name="ward" value="{{ o.ship_ward }}" required><input type="hidden" name="province" value="{{ o.ship_province }}"><button class="sec">Lưu địa chỉ</button></div>
         <span class="mut" style="font-size:12px">Giữ nguyên tỉnh/thành phố: {{ o.ship_province }}</span>
       </form></details>
     {% endif %}

@@ -2,9 +2,9 @@
 <div class="page-h"><div><h1>{{ list_title }}</h1><p>{{ list_sub }}</p></div></div>
 <div class="card">
   <div class="toolbar"><div class="chips"><a href="{{ url_for(list_ep, q=q) }}" class="{{ 'on' if not status }}">Tất cả</a>{% for st in statuses %}<a href="{{ url_for(list_ep, status=st, q=q) }}" class="{{ 'on' if st == status }}">{{ STATUS_VI[st] }}</a>{% endfor %}</div>
-    <form method="get">{% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}<input name="q" value="{{ q }}" placeholder="Mã BS6, mã SPX, mã đơn, tên người nhận"><button>{{ ico('search') }}Tìm</button></form></div>
+    <form method="get">{% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}<input name="q" value="{{ q }}"><button>{{ ico('search') }}Tìm</button></form></div>
   <table><tr><th>Mã BS6</th><th>Đơn</th><th>Người nhận</th><th>Mã SPX</th>{% if show_cod %}<th>COD</th>{% endif %}<th>Trạng thái</th><th>Cập nhật</th></tr>
-  {% for s in rows %}<tr><td><a href="{{ url_for(detail_ep, sid=s.shipment_id) }}"><b>{{ s.tracking_code }}</b></a></td><td>#{{ s.order_id }}</td><td>{{ s.receiver_name }}<br><span class="mut" style="font-size:13px">{{ s.ship_province }}</span></td><td>{{ s.carrier_tracking_no or '—' }}</td>
+  {% for s in rows %}<tr><td><a href="{{ url_for(detail_ep, sid=s.shipment_id) }}"><b>{{ code_of(s) }}</b></a>{% if s.carrier_tracking_no %}<br><span class="mut" style="font-size:12px">{{ s.tracking_code }}</span>{% endif %}</td><td>#{{ s.order_id }}</td><td>{{ s.receiver_name }}<br><span class="mut" style="font-size:13px">{{ s.ship_province }}</span></td><td>{{ s.carrier_tracking_no or '—' }}</td>
     {% if show_cod %}<td>{{ money(s.cod_amount) if s.cod_amount else '—' }}</td>{% endif %}<td>{{ badge(s.status) }}</td><td class="mut">{{ s.last_update_at|vdt }}</td></tr>
   {% else %}<tr><td colspan="7" class="mut" style="text-align:center;padding:30px">Không tìm thấy vận đơn phù hợp.</td></tr>{% endfor %}</table>
   {{ pager(page, pages, list_ep, status=status, q=q) }}</div>

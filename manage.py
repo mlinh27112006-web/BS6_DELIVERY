@@ -1,6 +1,7 @@
 """Quan ly co so du lieu:
    python manage.py initdb         # xoa va tao lai bang, nap du lieu mau, dat mat khau demo (demo123)
    python manage.py initdb --demo  # nhu tren, them du lieu demo phong phu (giao loi, hoan hang, COD lech, su co...)
+   python manage.py upgradedb      # nang cap CSDL dang co len ban moi (khong mat du lieu)
 """
 import os
 import sys
@@ -38,8 +39,20 @@ def initdb(url=None, quiet=False, rich=False):
         print('Xong. Tai khoan demo (mat khau demo123): an, hoa (khach), kho1 (nhan vien kho), admin (quan tri)')
 
 
+def upgradedb(url=None):
+    """Chay cac file nang cap (idempotent) tren CSDL hien co."""
+    load_env_file(os.path.join(HERE, '.env'))
+    url = url or os.environ.get('DATABASE_URL', 'postgresql://postgres:postgres@localhost:5432/bookshop_bs6')
+    conn = dbm.connect(url)
+    dbm.apply_upgrades(conn, os.path.join(HERE, 'sql', 'pg'))
+    conn.close()
+    print('Da nang cap CSDL.')
+
+
 if __name__ == '__main__':
     if len(sys.argv) > 1 and sys.argv[1] == 'initdb':
         initdb(rich='--demo' in sys.argv)
+    elif len(sys.argv) > 1 and sys.argv[1] == 'upgradedb':
+        upgradedb()
     else:
         print(__doc__)

@@ -16,8 +16,8 @@ table{width:100%;border-collapse:collapse;font-size:12px}td,th{border-bottom:1px
 {% for d in labels %}{% set s = d.s %}{% set items = d['items'] %}{% set weight = d.weight %}
 <div class="lb">
   <h1><span>{{ shop.name }}{% if shop.phone %} · {{ shop.phone }}{% endif %}</span><span>Giao qua {{ s.carrier }}</span></h1>
-  <div class="code">{{ s.tracking_code }}</div>
-  <div class="spx">{{ s.carrier_tracking_no or 'Mã SPX: (chưa bàn giao)' }}</div>
+  <div class="code">{{ code_of(s) }}</div>
+  <div class="spx">{% if s.carrier_tracking_no %}Mã đơn shop: {{ s.tracking_code }}{% else %}Chưa gửi đơn cho SPX (mã vận đơn sẽ do SPX cấp){% endif %}</div>
   <div class="box"><small>Người nhận</small><b>{{ s.receiver_name }}</b> · {{ s.receiver_phone }}<br>{{ s.ship_street }}, {{ s.ship_ward }}, {{ s.ship_province }}</div>
   <div class="box"><small>Thu hộ (COD)</small><div class="cod">{{ money(s.cod_amount) if s.cod_amount else 'ĐÃ THANH TOÁN — KHÔNG THU TIỀN' }}</div></div>
   <div class="box"><small>Hàng trong kiện · tổng {{ '%.2f'|format(weight/1000) }} kg · đơn #{{ s.order_id }}</small>

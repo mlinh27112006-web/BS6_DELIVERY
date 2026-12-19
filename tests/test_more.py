@@ -310,14 +310,11 @@ class TestShopImprovements(Base):
     def _ship(self, c, oid=3):
         self.post(c, f'/warehouse/orders/{oid}/create')
 
-    def test_batch_create_makes_shipments_and_opens_labels(self):
+    def test_batch_create_makes_several_shipments(self):
         c = self.client('kho1')
         r = self.post(c, '/warehouse/orders/create-batch', {'oid': ['2', '3', '5']})
         self.assertEqual(r.status_code, 302)
-        self.assertIn('/warehouse/labels?ids=', r.headers['Location'])
         self.assertEqual(self.one('SELECT COUNT(*) FROM shipments'), 5)
-        page = c.get(r.headers['Location'])
-        self.assertEqual(page.get_data(as_text=True).count('class="lb"'), 3)
 
     def test_batch_create_partial_failure_does_not_block_others(self):
         c = self.client('kho1')
@@ -331,14 +328,8 @@ class TestShopImprovements(Base):
         cu = self.client('an')
         self.assertEqual(self.post(cu, '/warehouse/orders/create-batch', {'oid': ['3']}).status_code, 403)
 
-    def test_labels_all_preparing(self):
-        c = self.client('kho1')
-        self._ship(c, 3)
-        html = c.get('/warehouse/labels?status=PREPARING').get_data(as_text=True)
-        self.assertEqual(html.count('class="lb"'), 1)
-
     def test_in_shop_simulator_removed(self):
-        # SPX gia lap da tach thanh app rieng (thu muc spx_sim), shop khong con trang gia lap noi bo
+        # trang gia lap cu cua kho da bo; SPX gia lap nay nam o /spx/ (xem tests/test_spx_sim.py)
         c = self.client('kho1')
         self.assertEqual(c.get('/warehouse/spx-simulator').status_code, 404)
         self.assertNotIn('SPX giả lập (demo)', c.get('/warehouse/dashboard').get_data(as_text=True))

@@ -6,8 +6,8 @@ Mã nguồn đã được chia theo **file** để mỗi người sở hữu m�
 
 | Thành viên | Phần phụ trách | Các file đẩy lên |
 |---|---|---|
-| **Tô Thị Mai Linh** (trưởng nhóm tạo repo) | Cơ sở dữ liệu, tích hợp SPX, khung chạy | `.gitignore`, `.env.example`, `requirements.txt`, `run.py`, `run_demo.py`, `manage.py`, `.github/`, `.vscode/extensions.json`, `.vscode/launch.json`, `sql/`, `scripts/`, `spx_sim/`, `docs/HUONG_DAN_CAI_DAT.md`, `SPX_SIMULATOR_GUIDE.md`, `app/__init__.py`, `app/db.py`, `app/security.py`, `app/web_helpers.py`, `app/views_api.py`, `app/services/__init__.py`, `app/services/common.py`, `app/services/accounts.py`, `tests/__init__.py`, `tests/base.py`, `tests/test_spx_sim.py` |
-| **Thái Nguyên An** | F01 tạo vận đơn, F02 bàn giao, F03 cập nhật trạng thái, F07 báo phí (cổng nhân viên kho) | `app/services/shipments.py`, `app/services/fees.py`, `app/views_warehouse.py`, `app/templates/warehouse/`, `app/templates/_ship_*.html`, `tests/test_flow.py`, `tests/test_label.py`, `tests/test_fees.py` |
+| **Tô Thị Mai Linh** (trưởng nhóm tạo repo) | Cơ sở dữ liệu, tích hợp SPX, khung chạy | `.gitignore`, `.env.example`, `requirements.txt`, `run.py`, `manage.py`, `.github/`, `.vscode/extensions.json`, `.vscode/launch.json`, `sql/`, `scripts/`, `app/views_spx.py`, `app/templates/spx/`, `docs/HUONG_DAN_CAI_DAT.md`, `SPX_SIMULATOR_GUIDE.md`, `app/__init__.py`, `app/db.py`, `app/security.py`, `app/web_helpers.py`, `app/views_api.py`, `app/services/__init__.py`, `app/services/common.py`, `app/services/accounts.py`, `tests/__init__.py`, `tests/base.py`, `tests/test_spx_sim.py` |
+| **Thái Nguyên An** | F01 tạo vận đơn, F02 bàn giao, F03 cập nhật trạng thái, F07 báo phí (cổng nhân viên kho) | `app/services/shipments.py`, `app/services/fees.py`, `app/views_warehouse.py`, `app/templates/warehouse/`, `app/templates/_ship_*.html`, `tests/test_flow.py`, `tests/test_warehouse_pages.py`, `tests/test_fees.py` |
 | **Trương Hồng Ngọc** | F04 tra cứu và thông báo, F05 hủy đơn và đổi địa chỉ, F06 giám sát và đối soát COD (cổng khách và quản trị) | `app/services/tracking.py`, `app/services/order_changes.py`, `app/services/cod.py`, `app/views_public.py`, `app/views_customer.py`, `app/views_admin.py`, `app/templates/admin/` (trừ `incidents.html`), `app/templates/customer/orders.html`, `notifications.html`, `track.html`, `app/templates/_track_view.html`, `tests/test_more.py` |
 | **Trần Thị Bảo Ngân** | Giao diện chung, F08 sự cố vận chuyển, tài liệu | `app/services/incidents.py`, `app/views_incidents.py`, `app/static/`, `app/templates/layout.html`, `_macros.html`, `_userbox.html`, `_incidents.html`, `app/templates/public/`, `app/templates/customer/base_customer.html`, `checkout.html`, `app/templates/admin/incidents.html`, `tests/test_incidents.py`, `tests/test_ui.py`, `README.md`, `RELEASE_NOTES.md`, `UI_REDESIGN_NOTES.md`, `docs/PHAN_CONG_GIT.md`, file Word Requirement & Design |
 
@@ -26,7 +26,7 @@ Mỗi zip là **một thư mục dự án sạch, đầy đủ** (chạy và tes
 Yêu cầu một lần: cài Git và đặt tên, email (`git config --global user.name "Tên bạn"`, `git config --global user.email "email@..."`).
 
 1. Mở PowerShell trong thư mục vừa giải nén.
-2. (Không bắt buộc) chạy thử: `python -m venv .venv`, `.venv\Scripts\Activate.ps1`, `pip install -r requirements.txt`, `python -m unittest discover -s tests -t .` phải ra 68 test OK.
+2. (Không bắt buộc) chạy thử: `python -m venv .venv`, `.venv\Scripts\Activate.ps1`, `pip install -r requirements.txt`, `python -m unittest discover -s tests -t .` phải ra 87 test OK.
 3. Chạy `.\push.ps1 -RepoUrl <link-repo>`. Script tự clone repo vào thư mục tạm, tạo nhánh của bạn, chép **đúng các file của bạn**, commit và push. Nếu PowerShell chặn script: `Set-ExecutionPolicy -Scope Process Bypass`.
 4. Với An, Ngọc, Ngân: vào GitHub bấm **Compare & pull request** (base: `main`). Linh (người đẩy đầu tiên) đẩy thẳng lên `main`.
 

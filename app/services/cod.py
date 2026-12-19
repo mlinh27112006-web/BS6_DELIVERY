@@ -5,8 +5,12 @@ from .common import COD_REMIT_DAYS, LATE_DAYS, RuleError, get_shipment, need_rol
 
 # ------------------------------------------------------------------ F06: tien thu ho COD va phi van chuyen
 def cod_rows(db):
-    return db.execute('SELECT v.*, s.delivered_at FROM v_cod_reconcile v JOIN shipments s ON s.shipment_id = v.shipment_id '
+    rows = db.execute('SELECT v.*, s.delivered_at FROM v_cod_reconcile v JOIN shipments s ON s.shipment_id = v.shipment_id '
                       'WHERE v.cod_collected = 1 ORDER BY v.cod_remitted, s.delivered_at').fetchall()
+    cod_cut = (datetime.now() - timedelta(days=COD_REMIT_DAYS)).strftime('%Y-%m-%d %H:%M:%S')
+    for r in rows:
+        r['is_overdue'] = bool(not r['cod_remitted'] and r['delivered_at'] and str(r['delivered_at'])[:19] <= cod_cut)
+    return rows
 
 
 def record_remit(db, user, sid, amount, remitted_at):
@@ -24,9 +28,11 @@ def record_remit(db, user, sid, amount, remitted_at):
         raise RuleError('Số tiền SPX chuyển không được vượt quá tiền thu hộ.')
     d = (remitted_at or '').strip()
     try:
-        datetime.strptime(d, '%Y-%m-%d')
+        remit_date = datetime.strptime(d, '%Y-%m-%d').date()
     except ValueError:
         raise RuleError('Ngày nhận tiền không hợp lệ (năm-tháng-ngày).')
+    if remit_date > datetime.now().date():
+        raise RuleError('Ngày nhận tiền không được ở tương lai.')
     sets, args = ['cod_remitted = 1', 'remitted_amount = ?', 'remitted_at = ?', 'last_update_at = ?'], [amt, d, now()]
     if s['fee_settlement'] == 'NET_FROM_COD':
         if s['carrier_fee'] is None:

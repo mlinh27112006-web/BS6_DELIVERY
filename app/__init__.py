@@ -31,7 +31,8 @@ def create_app(config=None):
         SHOP_NAME=os.environ.get('SHOP_NAME', 'BookShop'),
         SHOP_PHONE=os.environ.get('SHOP_PHONE', ''),
         SHOP_PROVINCE=os.environ.get('SHOP_PROVINCE', 'TP.HCM'),   # dung de uoc tinh ngay giao noi tinh / lien tinh
-        SPX_SIM_URL=os.environ.get('SPX_SIM_URL', 'http://127.0.0.1:5001'),   # app SPX gia lap chay rieng (thu muc spx_sim)
+        # ten cookie rieng: tren 127.0.0.1 cac ung dung Flask khac (cung ten 'session') se khong ghi de phien dang nhap cua shop
+        SESSION_COOKIE_NAME='bs6_session',
         SPX_TRACK_URL='https://spx.vn/track',                        # trang tra cuu chinh thuc cua SPX
         # DEMO_MODE mac dinh BAT (do an/demo): hien SPX gia lap + nut tao ma SPX demo. Chay that thi dat DEMO_MODE=0 trong .env.
         DEMO_MODE=os.environ.get('DEMO_MODE', '1').lower() in ('1', 'true', 'yes'),
@@ -59,8 +60,10 @@ def create_app(config=None):
         if uid:
             g.user = get_db().execute('SELECT * FROM users WHERE user_id = ?', (uid,)).fetchone()
         session.setdefault('csrf', secrets.token_hex(16))
-        if request.method == 'POST' and request.endpoint != 'api.spx_webhook' and not security.csrf_ok():
+        if request.method == 'POST' and request.endpoint not in ('api.spx_webhook', 'spx.api_create_order') and not security.csrf_ok():
             abort(400, 'Thiếu hoặc sai mã CSRF.')
+
+    app.jinja_env.globals['code_of'] = lambda s: (s['carrier_tracking_no'] or s['tracking_code']) if s else ''
 
     @app.context_processor
     def inject():
@@ -71,7 +74,7 @@ def create_app(config=None):
         shop = dict(name=cfg['SHOP_NAME'], phone=cfg['SHOP_PHONE'])
         return dict(me=g.get('user'), csrf=session.get('csrf', ''), STATUS_VI=STATUS_VI, money=money, unread=n,
                     shop=shop, demo_mode=cfg['DEMO_MODE'], spx_track_url=cfg['SPX_TRACK_URL'],
-                    event_label=sv.event_label, age_hours=sv.age_hours, spx_sim_url=cfg['SPX_SIM_URL'],
+                    event_label=sv.event_label, age_hours=sv.age_hours,
                     INCIDENT_KINDS=sv.INCIDENT_KINDS, INCIDENT_STATUS_VI=sv.INCIDENT_STATUS_VI)
 
     def _fmt(v, f):
@@ -116,10 +119,19 @@ def create_app(config=None):
             400,
         )
 
+    @app.errorhandler(500)
+    def e500(_e):
+        msg = 'Hệ thống gặp lỗi khi xử lý. Nếu vừa cập nhật mã nguồn, hãy chạy "python manage.py upgradedb" rồi tải lại trang.'
+        try:
+            return render_template('public/error.html', code=500, msg=msg), 500
+        except Exception:      # chinh CSDL hong thi trang loi co ngu canh cung co the hong: tra trang thuan
+            return f'<h1>500</h1><p>{msg}</p>', 500
+
     from .views_admin import bp as bp_admin
     from .views_api import bp as bp_api
     from .views_customer import bp as bp_customer
     from .views_public import bp as bp_public
+    from .views_spx import bp as bp_spx
     from .views_warehouse import bp as bp_warehouse
     from . import views_incidents  # noqa: F401  (gan route F08 vao blueprint admin va warehouse truoc khi dang ky)
 
@@ -128,6 +140,14 @@ def create_app(config=None):
     app.register_blueprint(bp_warehouse)
     app.register_blueprint(bp_admin)
     app.register_blueprint(bp_api)
+    app.register_blueprint(bp_spx)
+    if app.config.get('AUTO_UPGRADE_DB', True):       # CSDL tao tu ban cu tu duoc them bang moi, khong mat du lieu
+        try:
+            conn = dbm.connect(app.config['DATABASE_URL'])
+            dbm.apply_upgrades(conn, os.path.join(root, 'sql', 'pg'))
+            conn.close()
+        except Exception as e:      # chua co CSDL (chua initdb) hoac khong ket noi duoc: bo qua, loi that se hien khi dung
+            print('Canh bao: khong tu nang cap duoc CSDL:', str(e).strip()[:120])
     if os.environ.get('FLASK_RUN_FROM_CLI') == 'true' and os.environ.get('WERKZEUG_RUN_MAIN') != 'true':
         print('=' * 64)
         print('  HE THONG GIAO HANG BS6 DA KHOI DONG:')

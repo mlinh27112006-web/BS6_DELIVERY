@@ -22,16 +22,26 @@ def spx_webhook():
         d = json.loads(raw)
     except ValueError:
         return jsonify(error='Dữ liệu JSON không hợp lệ.'), 400
+    if not isinstance(d, dict):
+        return jsonify(error='Dữ liệu JSON phải là một đối tượng (object).'), 400
+    tracking_no = str(d.get('tracking_no') or '').strip().upper()
+    if not tracking_no:
+        return jsonify(error='Thiếu mã vận đơn tracking_no.'), 400
+    cs = str(d.get('carrier_status') or '').strip().upper()
+    if not cs:
+        return jsonify(error='Thiếu mã trạng thái carrier_status.'), 400
     c = db()
     s = c.execute(
         'SELECT * FROM shipments WHERE carrier_tracking_no = ?',
-        (str(d.get('tracking_no', '')).upper(),),
+        (tracking_no,),
     ).fetchone()
     if not s:
         return jsonify(error='Không tìm thấy vận đơn SPX.'), 404
     system = c.execute("SELECT * FROM users WHERE username = 'spx'").fetchone()
-    cs = str(d.get('carrier_status', ''))
-    to = d.get('status') if d.get('status') in sv.STATUSES else SPX_MAP.get(cs)
+    if not system:
+        return jsonify(error='Chưa cấu hình tài khoản hệ thống spx trong CSDL.'), 500
+    req_status = str(d.get('status') or '').strip().upper()
+    to = req_status if req_status in sv.STATUSES else SPX_MAP.get(cs)
     if cs == 'OUT_FOR_DELIVERY' and s['status'] == 'FAILED':
         to = 'SHIPPING'
     try:
@@ -41,13 +51,15 @@ def spx_webhook():
                 system,
                 s['shipment_id'],
                 cs,
-                d.get('location', ''),
-                d.get('note', ''),
+                d.get('location') or '',
+                d.get('note') or '',
                 d.get('event_at'),
                 to,
-                d.get('received_by', ''),
+                d.get('received_by') or '',
             )
     except sv.RuleError as e:
+        if s['status'] in sv.TERMINAL and 'đã kết thúc' in str(e):
+            return jsonify(result='ignored_terminal'), 200
         return jsonify(error=str(e)), 422
     return jsonify(result=r), 200
 

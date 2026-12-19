@@ -82,8 +82,8 @@ def mask_phone(p):
 
 
 def tracking_view(db, code, viewer, shop_province='TP.HCM'):
-    s = db.execute('SELECT s.*, o.customer_id FROM shipments s JOIN orders o ON o.order_id = s.order_id WHERE s.tracking_code = ?',
-                   ((code or '').strip().upper(),)).fetchone()
+    s = db.execute('SELECT s.*, o.customer_id FROM shipments s JOIN orders o ON o.order_id = s.order_id WHERE s.tracking_code = ? OR s.carrier_tracking_no = ?',
+                   ((code or '').strip().upper(),) * 2).fetchone()
     if not s:
         return None
     level = 'public'

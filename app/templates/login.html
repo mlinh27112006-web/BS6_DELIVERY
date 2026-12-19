@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block body %}<div class="card" style="max-width:420px;margin:30px auto"><h1>Đăng nhập</h1>
+<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><p><input name="username" placeholder="Tên đăng nhập" required autofocus style="width:100%"></p>
+<p><input name="password" type="password" placeholder="Mật khẩu" required style="width:100%"></p><button>Đăng nhập</button></form>
+<p class="mut">Tài khoản demo (mật khẩu <b>demo123</b>): <b>an</b>, <b>hoa</b> (khách) · <b>kho1</b> (nhân viên kho) · <b>admin</b> (quản trị)</p></div>{% endblock %}

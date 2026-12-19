@@ -3,14 +3,15 @@
 <div class="card">
   <div class="row" style="justify-content:space-between;align-items:flex-start">
     <div><div class="mut label">Mã vận đơn BS6 · Đơn #{{ s.order_id }}</div>
-      <div class="row"><span class="code">{{ s.tracking_code }}</span><button type="button" class="sec copy" onclick="navigator.clipboard&&navigator.clipboard.writeText('{{ s.tracking_code }}');this.textContent='Đã sao chép'">{{ ico('copy') }}Sao chép</button></div></div>
+      <div class="row"><span class="code">{{ code_of(s) }}</span><button type="button" class="sec copy" onclick="navigator.clipboard&&navigator.clipboard.writeText('{{ code_of(s) }}');this.textContent='Đã sao chép'">{{ ico('copy') }}Sao chép</button></div></div>
     {{ badge(s.status) }}
   </div>
   <div style="margin:20px 0 8px">{{ stepper(s.status) }}</div>
   {% if s.status == 'FAILED' %}<div class="note" style="background:var(--err-l);color:var(--err);margin-top:12px">{{ ico('alert') }}<span>Giao thất bại {{ s.attempt_count }}/{{ max_attempts }} lần. {% if s.attempt_count >= max_attempts %}Đã đủ số lần giao — cần hoàn trả về kho.{% else %}Có thể giao lại hoặc hoàn trả.{% endif %}</span></div>{% endif %}
   <dl class="facts">
     <div><dt>Đơn vị vận chuyển</dt><dd>SPX Express</dd></div>
-    <div><dt>Mã vận đơn SPX</dt><dd>{{ s.carrier_tracking_no or 'Chưa bàn giao' }}</dd></div>
+    <div><dt>Mã đơn của shop (nội bộ)</dt><dd>{{ s.tracking_code }}</dd></div>
+    <div><dt>Mã vận đơn SPX</dt><dd>{{ s.carrier_tracking_no or 'Chưa gửi đơn cho SPX' }}</dd></div>
     <div><dt>Gói · Thanh toán</dt><dd>{{ s.service }} · {{ 'COD' if s.payment_method == 'COD' else 'Trực tuyến' }}</dd></div>
     <div><dt>Giao thất bại</dt><dd><span class="dots">{% for i in range(max_attempts) %}<i class="{{ 'x' if i < s.attempt_count }}"></i>{% endfor %}</span>{{ s.attempt_count }}/{{ max_attempts }}</dd></div>
     <div><dt>Tạo lúc</dt><dd>{{ s.created_at|vdt }}</dd></div>
