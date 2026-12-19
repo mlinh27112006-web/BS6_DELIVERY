@@ -3,9 +3,10 @@ import io
 import math
 from datetime import date
 
-from flask import Blueprint, Response, abort, g, render_template, request, url_for
+from flask import Blueprint, Response, abort, flash, g, redirect, render_template, request, url_for
 
 from . import security, services as sv
+from .db import tx
 from .web_helpers import db, run_tx
 
 bp = Blueprint('admin', __name__, url_prefix='/admin')
@@ -20,7 +21,44 @@ def _csv_cell(v):
 
 def _cod_redirect_url():
     f = (request.form.get('f') or '').strip()
-    return url_for('admin.cod', f=f) if f in ('pending', 'diff', 'done') else url_for('admin.cod')
+    q = (request.form.get('q') or '').strip()
+    params = {}
+    if f in sv.COD_MODES and f:
+        params['f'] = f
+    if q:
+        params['q'] = q
+    return url_for('admin.cod', **params)
+
+
+def _load_cod_context(c, mode, q):
+    mode = mode if mode in sv.COD_MODES else ''
+    all_cod = sv.cod_rows(c)
+    all_other = sv.other_fee_rows(c)
+    counts = {k: len(sv.cod_filter(all_cod, k, q)) for k in ('', 'pending', 'overdue', 'diff', 'done', 'unpaid_fee')}
+    other_rows = sv.search_rows(all_other, q)
+    counts['other_fees'] = len(other_rows)
+    if mode == 'other_fees':
+        rows = []
+        total = sv.cod_summary(sv.search_rows(all_cod, q))
+        other_total = sv.fee_summary(other_rows)
+    else:
+        rows = sv.cod_filter(all_cod, mode, q)
+        total = sv.cod_summary(rows)
+        other_total = sv.fee_summary(other_rows)
+    return dict(
+        rows=rows,
+        other_rows=other_rows,
+        mode=mode,
+        q=q,
+        counts=counts,
+        total=total,
+        other_total=other_total,
+        all_cod_count=len(all_cod),
+        FEE_VI=sv.FEE_STATUS_VI,
+        SET_VI=sv.SETTLEMENT_VI,
+        today=date.today().isoformat(),
+        overdue_days=sv.COD_REMIT_DAYS,
+    )
 
 
 @bp.route('/dashboard')
@@ -83,8 +121,9 @@ def shipment_detail(sid):
         'SELECT b.title, i.quantity, i.unit_price FROM orderitems i JOIN books b ON b.book_id = i.book_id WHERE i.order_id = ?',
         (s['order_id'],),
     ).fetchall()
+    rec = sv.cod_for_shipment(c, sid) if (s['payment_method'] == 'COD' and s['status'] == 'DELIVERED') else None
     return render_template('admin/shipment_detail.html', s=s, logs=logs, items=items, max_attempts=sv.MAX_ATTEMPTS,
-                           incidents=sv.shipment_incidents(c, sid))
+                           incidents=sv.shipment_incidents(c, sid), rec=rec)
 
 
 @bp.route('/shipments/<int:sid>/cancel', methods=['POST'])
@@ -114,46 +153,121 @@ def address(sid):
 @bp.route('/cod')
 @security.login_required('ADMIN')
 def cod():
-    allrows = sv.cod_rows(db())
-    mode = request.args.get('f', '')
-    mode = mode if mode in ('pending', 'diff', 'done') else ''
-    counts = {k: len(sv.cod_filter(allrows, k)) for k in ('', 'pending', 'diff', 'done')}
-    rows = sv.cod_filter(allrows, mode)
-    total = dict(cod=sum(r['cod_amount'] for r in rows), expected=sum(r['expected_remit'] for r in rows),
-                 got=sum(r['remitted_amount'] or 0 for r in rows if r['cod_remitted']))
-    return render_template('admin/cod.html', rows=rows, mode=mode, counts=counts, total=total,
-                           FEE_VI=sv.FEE_STATUS_VI, SET_VI=sv.SETTLEMENT_VI, today=date.today().isoformat(),
-                           overdue_days=sv.COD_REMIT_DAYS)
+    mode = (request.args.get('f') or '').strip()
+    q = (request.args.get('q') or '').strip()
+    ctx = _load_cod_context(db(), mode, q)
+    return render_template('admin/cod.html', **ctx)
+
+
+@bp.route('/cod/print')
+@security.login_required('ADMIN')
+def cod_print():
+    """Bien ban doi soat COD & phi SPX (de in hoac luu PDF doi chieu sao ke)."""
+    mode = (request.args.get('f') or '').strip()
+    q = (request.args.get('q') or '').strip()
+    ctx = _load_cod_context(db(), mode, q)
+    mode_labels = {
+        '': 'Tất cả vận đơn COD đã giao',
+        'pending': 'Vận đơn COD chờ SPX chuyển tiền',
+        'overdue': f'Vận đơn COD quá hạn > {sv.COD_REMIT_DAYS} ngày',
+        'diff': 'Vận đơn COD SPX chuyển lệch tiền',
+        'done': 'Vận đơn COD đã đối soát khớp',
+        'unpaid_fee': 'Vận đơn COD chưa xong phí SPX',
+        'other_fees': 'Phí SPX đơn Online & Hoàn trả',
+    }
+    return render_template('admin/cod_print.html', mode_label=mode_labels.get(ctx['mode'], ''), **ctx)
 
 
 @bp.route('/cod.csv')
 @security.login_required('ADMIN')
 def cod_csv():
-    """Xuat bang doi soat COD ra CSV (mo duoc bang Excel) de gui ke toan hoac doi chieu voi sao ke SPX."""
-    mode = request.args.get('f', '')
-    rows = sv.cod_filter(sv.cod_rows(db()), mode if mode in ('pending', 'diff', 'done') else '')
+    """Xuat bang doi soat COD hoac phi don khac ra CSV (mo duoc bang Excel)."""
+    mode = (request.args.get('f') or '').strip()
+    mode = mode if mode in sv.COD_MODES else ''
+    q = (request.args.get('q') or '').strip()
+    c = db()
     out = io.StringIO()
     w = csv.writer(out)
-    w.writerow(['Ma van don', 'Ma SPX', 'Ngay giao', 'Thu ho COD', 'SPX phai chuyen', 'SPX da chuyen', 'Ngay nhan tien',
-                'Chenh lech', 'Phi SPX', 'Cach thanh toan phi', 'Trang thai phi', 'Qua han doi soat'])
-    for r in rows:
-        w.writerow([
-            _csv_cell(r['tracking_code']),
-            _csv_cell(r['carrier_tracking_no']),
-            str(r['delivered_at'] or '')[:10],
-            r['cod_amount'],
-            r['expected_remit'],
-            r['remitted_amount'] if r['cod_remitted'] else '',
-            r['remitted_at'] or '',
-            r['difference'] if r['difference'] is not None else '',
-            r['carrier_fee'] if r['carrier_fee'] is not None else '',
-            _csv_cell(sv.SETTLEMENT_VI.get(r['fee_settlement'], '')),
-            _csv_cell(sv.FEE_STATUS_VI.get(r['fee_status'], '')),
-            'Co' if r.get('is_overdue') else 'Khong',
-        ])
+    if mode == 'other_fees':
+        rows = sv.search_rows(sv.other_fee_rows(c), q)
+        w.writerow(['Ma van don', 'Ma SPX', 'Don hang', 'Nguoi nhan', 'Tinh/thanh', 'Thanh toan',
+                    'Trang thai', 'Phi thu khach', 'Phi SPX', 'Chenh lech cuoc', 'Cach thanh toan phi', 'Trang thai phi'])
+        for r in rows:
+            w.writerow([
+                _csv_cell(r['tracking_code']),
+                _csv_cell(r['carrier_tracking_no'] or ''),
+                r['order_id'],
+                _csv_cell(r['receiver_name']),
+                _csv_cell(r['ship_province']),
+                _csv_cell(r['payment_method']),
+                _csv_cell(sv.STATUS_VI.get(r['status'], r['status'])),
+                r['shipping_fee'],
+                r['carrier_fee'] if r['carrier_fee'] is not None else '',
+                r['fee_gap'] if r['fee_gap'] is not None else '',
+                _csv_cell(sv.SETTLEMENT_VI.get(r['fee_settlement'], '')),
+                _csv_cell(sv.FEE_STATUS_VI.get(r['fee_status'], '')),
+            ])
+        fname = 'phi-spx-don-khac.csv'
+    else:
+        rows = sv.cod_filter(sv.cod_rows(c), mode, q)
+        w.writerow(['Ma van don', 'Ma SPX', 'Don hang', 'Nguoi nhan', 'Tinh/thanh', 'Ngay giao',
+                    'Thu ho COD', 'Phi thu khach', 'Phi SPX', 'Chenh lech cuoc', 'SPX phai chuyen',
+                    'SPX da chuyen', 'Ngay nhan tien', 'Chenh lech COD', 'Cach thanh toan phi',
+                    'Trang thai phi', 'So ngay cho', 'Qua han doi soat'])
+        for r in rows:
+            w.writerow([
+                _csv_cell(r['tracking_code']),
+                _csv_cell(r['carrier_tracking_no'] or ''),
+                r['order_id'],
+                _csv_cell(r['receiver_name']),
+                _csv_cell(r['ship_province']),
+                str(r['delivered_at'] or '')[:10],
+                r['cod_amount'],
+                r['shipping_fee'],
+                r['carrier_fee'] if r['carrier_fee'] is not None else '',
+                r['fee_gap'] if r['fee_gap'] is not None else '',
+                r['expected_remit'],
+                r['remitted_amount'] if r['cod_remitted'] else '',
+                r['remitted_at'] or '',
+                r['difference'] if r['difference'] is not None else '',
+                _csv_cell(sv.SETTLEMENT_VI.get(r['fee_settlement'], '')),
+                _csv_cell(sv.FEE_STATUS_VI.get(r['fee_status'], '')),
+                r['days_waiting'],
+                'Co' if r.get('is_overdue') else 'Khong',
+            ])
+        fname = 'doi-soat-cod.csv'
     # BOM de Excel hien dung tieng Viet
     return Response('\ufeff' + out.getvalue(), mimetype='text/csv; charset=utf-8',
-                    headers={'Content-Disposition': 'attachment; filename=doi-soat-cod.csv'})
+                    headers={'Content-Disposition': f'attachment; filename={fname}'})
+
+
+@bp.route('/cod/remit-batch', methods=['POST'])
+@security.login_required('ADMIN')
+def remit_batch():
+    """Ghi nhan SPX chuyen du (expected_remit) cho nhieu van don COD cung ngay sao ke."""
+    ids = [int(x) for x in request.form.getlist('sid') if x.isdigit()]
+    remitted_at = (request.form.get('remitted_at') or '').strip()
+    back = _cod_redirect_url()
+    if not ids:
+        flash('Hãy chọn ít nhất một vận đơn COD để ghi nhận chuyển tiền.', 'error')
+        return redirect(back)
+    c, ok, bad = db(), 0, []
+    for sid in ids[:50]:
+        rec = sv.cod_for_shipment(c, sid)
+        if not rec:
+            bad.append(f'Vận đơn #{sid}: không thuộc danh sách đối soát COD đã giao.')
+            continue
+        try:
+            with tx(c):
+                sv.record_remit(c, g.user, sid, str(rec['expected_remit']), remitted_at)
+            ok += 1
+        except sv.RuleError as e:
+            bad.append(f"{rec['tracking_code']}: {e}")
+    if ok:
+        flash(f'Đã ghi nhận SPX chuyển tiền cho {ok} vận đơn (ngày {remitted_at}).' + (f' Có {len(bad)} vận đơn bỏ qua.' if bad else ''), 'ok')
+    for msg in bad:
+        flash(msg, 'error')
+    return redirect(back)
 
 
 @bp.route('/shipments/<int:sid>/remit', methods=['POST'])

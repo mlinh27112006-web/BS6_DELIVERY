@@ -1,6 +1,0 @@
-{% extends "base.html" %}{% from "_macros.html" import badge, pager with context %}{% block body %}<div class="card"><h1>Vận đơn</h1>
-<form method="get" class="row"><select name="status"><option value="">Mọi trạng thái</option>{% for st in statuses %}<option value="{{ st }}" {{ 'selected' if st == status }}>{{ STATUS_VI[st] }}</option>{% endfor %}</select>
-<input name="q" value="{{ q }}" placeholder="Mã tra cứu, mã SPX, mã đơn, tên người nhận"><button>Lọc</button></form>
-<table style="margin-top:10px"><tr><th>Mã</th><th>Đơn</th><th>Người nhận</th><th>Mã SPX</th><th>Trạng thái</th><th>Cập nhật</th></tr>
-{% for s in rows %}<tr><td><a href="{{ url_for('web.shipment_detail', sid=s.shipment_id) }}">{{ s.tracking_code }}</a></td><td>#{{ s.order_id }}</td><td>{{ s.receiver_name }}</td><td>{{ s.carrier_tracking_no or '—' }}</td><td>{{ badge(s.status) }}</td><td>{{ s.last_update_at }}</td></tr>
-{% else %}<tr><td colspan="6" class="mut">Chưa có dữ liệu.</td></tr>{% endfor %}</table>{{ pager(page, pages, 'web.shipments', status=status, q=q) }}</div>{% endblock %}

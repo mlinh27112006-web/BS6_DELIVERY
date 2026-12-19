@@ -1,27 +1,82 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Phiếu gửi hàng ({{ labels|length }})</title>
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Phiếu gửi hàng A6 ({{ labels|length }})</title>
 <style>
-@page{size:A6;margin:6mm}*{box-sizing:border-box}
-body{font:13px/1.45 "Be Vietnam Pro",Arial,sans-serif;color:#000;margin:0;padding:16px;background:#eee}
-.lb{width:105mm;min-height:148mm;margin:0 auto 14px;page-break-after:always;background:#fff;border:2px solid #000;padding:10px}
-.lb h1{font-size:15px;margin:0;display:flex;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:6px}
-.code{font:700 22px ui-monospace,Consolas,monospace;letter-spacing:.04em;text-align:center;margin:10px 0 2px}
-.spx{text-align:center;font:600 14px ui-monospace,Consolas,monospace;margin-bottom:8px}
-.box{border:1px solid #000;padding:6px 8px;margin-top:8px}.box small{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.05em}
-.cod{font-size:20px;font-weight:800;text-align:center}
-table{width:100%;border-collapse:collapse;font-size:12px}td,th{border-bottom:1px dotted #777;padding:3px 2px;text-align:left}th:last-child,td:last-child{text-align:right}
-.bar{text-align:center;margin:0 auto 14px;max-width:105mm}.bar button{font:inherit;padding:8px 18px;cursor:pointer}
-@media print{body{background:#fff;padding:0}.bar{display:none}.lb{border-width:1.5px}}
+@page{size:A6;margin:5mm}*{box-sizing:border-box}
+body{font:12.5px/1.42 "Be Vietnam Pro",Arial,sans-serif;color:#111;margin:0;padding:18px;background:#e5e7eb}
+.bar{display:flex;gap:10px;align-items:center;justify-content:center;margin:0 auto 16px;max-width:105mm;background:#fff;padding:10px 14px;border-radius:10px;border:1px solid #d1d5db}
+.bar button{font:inherit;font-weight:700;padding:8px 16px;border:0;border-radius:8px;background:#c2410c;color:#fff;cursor:pointer}
+.bar button:hover{background:#9a3412}
+.bar a{color:#374151;text-decoration:none;font-weight:600}
+.lb{width:105mm;min-height:148mm;margin:0 auto 16px;page-break-after:always;background:#fff;border:2px solid #111;padding:9px 10px;display:flex;flex-direction:column}
+.lb:last-child{page-break-after:auto}
+.top{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #111;padding-bottom:6px;gap:6px}
+.top .brand{font-size:13.5px;font-weight:800;line-height:1.2}
+.top .carrier{font-size:11px;font-weight:800;border:1.5px solid #111;padding:2px 6px;border-radius:4px;text-transform:uppercase;white-space:nowrap}
+.barcode-wrap{text-align:center;margin:8px 0 4px;padding:6px 4px;border-bottom:1px dashed #666}
+.barcode-wrap svg{display:block;margin:0 auto;max-width:100%;height:42px}
+.code{font:800 18px ui-monospace,Consolas,monospace;letter-spacing:.05em;margin-top:4px}
+.subcode{font:600 11px ui-monospace,Consolas,monospace;color:#444;margin-top:2px}
+.box{border:1px solid #111;padding:6px 8px;margin-top:7px}
+.box small{display:block;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#444;margin-bottom:2px}
+.cod-box{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cod{font-size:18px;font-weight:800}
+.svc{font-size:11px;font-weight:700;border:1px solid #111;padding:2px 6px;border-radius:4px;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:2px}
+td,th{border-bottom:1px dotted #777;padding:3px 2px;text-align:left}
+th:last-child,td:last-child{text-align:right}
+tr:last-child td{border-bottom:0}
+.foot{margin-top:auto;padding-top:7px;font-size:10px;display:flex;justify-content:space-between;gap:8px;border-top:1px dashed #777}
+.empty{max-width:105mm;margin:40px auto;background:#fff;padding:24px;border-radius:10px;text-align:center;border:1px solid #d1d5db}
+@media print{body{background:#fff;padding:0}.bar{display:none}.lb{margin:0;border-width:1.5px}}
 </style></head><body>
-<div class="bar"><button onclick="window.print()">In {{ labels|length }} phiếu</button> <a href="{{ back }}">&larr; Quay lại</a></div>
-{% for d in labels %}{% set s = d.s %}{% set items = d['items'] %}{% set weight = d.weight %}
-<div class="lb">
-  <h1><span>{{ shop.name }}{% if shop.phone %} · {{ shop.phone }}{% endif %}</span><span>Giao qua {{ s.carrier }}</span></h1>
-  <div class="code">{{ code_of(s) }}</div>
-  <div class="spx">{% if s.carrier_tracking_no %}Mã đơn shop: {{ s.tracking_code }}{% else %}Chưa gửi đơn cho SPX (mã vận đơn sẽ do SPX cấp){% endif %}</div>
-  <div class="box"><small>Người nhận</small><b>{{ s.receiver_name }}</b> · {{ s.receiver_phone }}<br>{{ s.ship_street }}, {{ s.ship_ward }}, {{ s.ship_province }}</div>
-  <div class="box"><small>Thu hộ (COD)</small><div class="cod">{{ money(s.cod_amount) if s.cod_amount else 'ĐÃ THANH TOÁN — KHÔNG THU TIỀN' }}</div></div>
-  <div class="box"><small>Hàng trong kiện · tổng {{ '%.2f'|format(weight/1000) }} kg · đơn #{{ s.order_id }}</small>
-    <table><tr><th>Tên sách</th><th>SL</th></tr>{% for i in items %}<tr><td>{{ i.title }}</td><td>{{ i.quantity }}</td></tr>{% endfor %}</table></div>
-  <p style="font-size:10px;margin:8px 0 0">Hàng dễ hư hỏng do ẩm. Giao không thành công tối đa 3 lần, sau đó hoàn về kho.</p>
+<div class="bar">
+  {% if labels %}<button type="button" onclick="window.print()">In {{ labels|length }} phiếu A6</button>{% endif %}
+  <a href="{{ back }}">&larr; Quay lại kho</a>
 </div>
-{% endfor %}</body></html>
+{% for d in labels %}{% set s = d.s %}{% set items = d['items'] %}{% set weight = d.weight %}{% set main_code = code_of(s) %}
+<div class="lb">
+  <div class="top">
+    <div class="brand">{{ shop.name }}{% if shop.phone %}<br><span style="font-size:11px;font-weight:600">ĐT: {{ shop.phone }}</span>{% endif %}</div>
+    <div class="carrier">{{ s.carrier }} · {{ s.service }}</div>
+  </div>
+  <div class="barcode-wrap">
+    <svg class="bc" data-code="{{ main_code }}" role="img" aria-label="Mã vạch {{ main_code }}"></svg>
+    <div class="code">{{ main_code }}</div>
+    <div class="subcode">{% if s.carrier_tracking_no %}Mã đơn shop: {{ s.tracking_code }} · Đơn #{{ s.order_id }}{% else %}Đơn #{{ s.order_id }} · Chưa gửi SPX (mã đối tác sẽ tự cấp khi bàn giao){% endif %}</div>
+  </div>
+  <div class="box"><small>Người nhận</small><b>{{ s.receiver_name }}</b> · {{ s.receiver_phone }}<br>{{ s.ship_street }}, {{ s.ship_ward }}, <b>{{ s.ship_province }}</b></div>
+  <div class="box cod-box">
+    <div><small>Tiền thu hộ người nhận (COD)</small><div class="cod">{{ money(s.cod_amount) if s.cod_amount else '0 đ (ĐÃ THANH TOÁN)' }}</div></div>
+    <span class="svc">{{ '%.2f'|format(weight/1000) }} kg</span>
+  </div>
+  <div class="box"><small>Nội dung hàng hóa · {{ items|length }} đầu sách</small>
+    <table><tr><th>Tên sách</th><th>SL</th></tr>{% for i in items %}<tr><td>{{ i.title }}</td><td>{{ i.quantity }}</td></tr>{% endfor %}</table></div>
+  <div class="foot">
+    <span><b>Lưu ý:</b> Sách dễ hỏng do ẩm — không đè nặng. Giao tối đa 3 lần, sau đó hoàn về shop.</span>
+  </div>
+</div>
+{% else %}
+<div class="empty"><h3>Không có phiếu gửi hàng nào để in</h3><p><a href="{{ back }}">Quay lại bảng điều khiển kho</a></p></div>
+{% endfor %}
+<script>
+/* Ve ma vach SVG gon nhe (khong phu thuoc thu vien ngoai) tu ma van don de shipper quet / kiem soat */
+(function(){
+  document.querySelectorAll('svg.bc').forEach(function(svg){
+    var txt = (svg.dataset.code || '').toUpperCase();
+    var bars = [2,1,2,2,1,2];
+    for (var i = 0; i < txt.length; i++) {
+      var c = txt.charCodeAt(i);
+      bars.push(1 + (c & 1), 1 + ((c >> 1) & 1), 1 + ((c >> 2) & 1), 1 + ((c >> 3) & 1), 1 + ((c >> 4) & 1), 1);
+    }
+    bars.push(2,1,1,2,2,1);
+    var x = 4, html = '';
+    for (var j = 0; j < bars.length; j++) {
+      var w = bars[j] * 1.4;
+      if (j % 2 === 0) html += '<rect x="' + x.toFixed(1) + '" y="0" width="' + w.toFixed(1) + '" height="42" fill="#111"/>';
+      x += w;
+    }
+    svg.setAttribute('viewBox', '0 0 ' + (x + 4).toFixed(1) + ' 42');
+    svg.innerHTML = html;
+  });
+})();
+</script>
+</body></html>

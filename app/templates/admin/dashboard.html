@@ -6,16 +6,34 @@
   <p>Theo dõi nhanh những gì cần xử lý với SPX: đơn trễ, giao lỗi, tiền COD chưa về và phí vận chuyển.</p></div>
   <a class="btn sec" href="{{ url_for('admin.cod') }}">{{ ico('wallet') }}Đối soát COD &amp; phí</a></div>
 
-<div class="grid" style="margin-bottom:18px">
-  <a class="stat {{ 'hot' if m.cod_over }}" href="{{ url_for('admin.cod', f='pending') }}"><b>{{ money(m.cod_wait) }}</b><span>COD SPX đã thu, chưa chuyển về shop{% if m.cod_over %} · {{ m.cod_over|length }} đơn quá 7 ngày{% endif %}</span></a>
-  <a class="stat {{ 'hot' if m.cod_diff }}" href="{{ url_for('admin.cod', f='diff') }}"><b>{{ m.cod_diff }}</b><span>Khoản SPX chuyển bị lệch tiền</span></a>
-  <a class="stat" href="{{ url_for('admin.cod') }}"><b>{{ money(m.fee_unpaid) }}</b><span>Phí SPX shop còn phải trả{% if m.fee_missing %} · {{ m.fee_missing }} đơn chưa nhập phí{% endif %}</span></a>
-  <a class="stat {{ 'hot' if m.inc_open }}" href="{{ url_for('admin.incidents') }}"><b>{{ m.inc_open }}</b><span>Sự cố đang xử lý{% if m.claim_wait %} · chờ SPX bồi thường {{ money(m.claim_wait) }}{% endif %}</span></a>
-  <div class="stat"><b>{% if m.success_rate is not none %}{{ m.success_rate }}%{% else %}—{% endif %}</b><span>Tỷ lệ giao thành công (đã giao / đã giao + hoàn)</span></div>
+<div class="scope-strip">
+  <span><b>Mô hình vận hành (Module 6 — BookShop nhỏ):</b> Shop đóng gói &amp; bàn giao cho <b>SPX Express</b> (bên thứ 3), theo dõi hành trình qua webhook và đối soát tiền COD định kỳ.</span>
+  <span class="scope-pill">{{ ico('truck') }}Đối tác 3PL: SPX Express</span>
 </div>
 
-<div class="card"><h2>Vận đơn theo trạng thái</h2>
-  <div class="grid">{% for st in statuses %}<a class="stat" href="{{ url_for('admin.shipments', status=st) }}"><b>{{ m.counts.get(st, 0) }}</b>{{ badge(st) }}</a>{% endfor %}</div></div>
+<div class="grid" style="margin-bottom:18px">
+  <a class="stat {{ 'hot' if m.cod_over }}" href="{{ url_for('admin.cod', f='overdue' if m.cod_over else 'pending') }}"><b>{{ money(m.cod_wait) }}</b><span>COD SPX đã thu, chưa chuyển về shop{% if m.cod_over %} · {{ m.cod_over|length }} đơn quá 7 ngày{% endif %}</span></a>
+  <a class="stat {{ 'hot' if m.cod_diff }}" href="{{ url_for('admin.cod', f='diff') }}"><b>{{ m.cod_diff }}</b><span>Khoản SPX chuyển bị lệch tiền</span></a>
+  <a class="stat {{ 'hot' if m.fee_missing }}" href="{{ url_for('admin.cod', f='unpaid_fee' if m.fee_missing else None) }}"><b>{{ money(m.fee_unpaid) }}</b><span>Phí SPX shop còn phải trả{% if m.fee_missing %} · {{ m.fee_missing }} đơn chưa nhập phí{% endif %}</span></a>
+  <a class="stat {{ 'hot' if m.inc_open }}" href="{{ url_for('admin.incidents') }}"><b>{{ m.inc_open }}</b><span>Sự cố đang xử lý{% if m.claim_wait %} · chờ SPX bồi thường {{ money(m.claim_wait) }}{% endif %}</span></a>
+  <div class="stat"><b>{% if m.success_rate is not none %}{{ m.success_rate }}%{% else %}—{% endif %}</b><span>Tỷ lệ giao thành công (đã giao / đã giao + hoàn)</span>{% if m.success_rate is not none %}<div class="kpi-meter"><i style="width:{{ m.success_rate }}%"></i></div>{% endif %}</div>
+</div>
+
+{% set total_ships = m.counts.values()|sum %}
+<div class="card">
+  <div class="panel-h" style="justify-content:space-between">
+    <h2>Phân bổ vận đơn theo trạng thái <span class="mut">({{ total_ships }} vận đơn)</span></h2>
+    <a class="btn sec" href="{{ url_for('admin.shipments') }}">{{ ico('list') }}Quản lý tất cả</a>
+  </div>
+  {% if total_ships > 0 %}
+  <div class="dist-bar" title="Tỷ lệ phân bổ vận đơn theo từng trạng thái">
+    {% for st in statuses %}{% set cnt = m.counts.get(st, 0) %}{% if cnt > 0 %}
+    <span class="dist-seg seg-{{ st }}" style="width:{{ '%.2f'|format(cnt * 100 / total_ships) }}%" title="{{ STATUS_VI[st] }}: {{ cnt }} ({{ '%.1f'|format(cnt * 100 / total_ships) }}%)"></span>
+    {% endif %}{% endfor %}
+  </div>
+  {% endif %}
+  <div class="grid">{% for st in statuses %}{% set cnt = m.counts.get(st, 0) %}<a class="stat" href="{{ url_for('admin.shipments', status=st) }}"><b>{{ cnt }}</b>{{ badge(st) }}{% if total_ships > 0 %}<span style="display:block;margin-top:4px;font-size:12px">{{ '%.0f'|format(cnt * 100 / total_ships) }}% tổng đơn</span>{% endif %}</a>{% endfor %}</div>
+</div>
 
 <div class="card {{ 'urgent' if m.late or m.failed }}"><h2>{{ ico('alert') }} Cần liên hệ SPX / khách</h2>
   {% if m.late or m.failed %}

@@ -1,37 +1,18 @@
-# BS6 Module 6 – UI Redesign Notes
+# BS6 Module 6 — Ghi Chú Nâng Cấp & Phạm Vi Thiết Kế (Shop Sách Nhỏ + ĐVVC Bên Thứ 3)
 
-## Phạm vi
+## 1. Xác định rõ phạm vi Module 6 (Giao hàng)
+Trong **Project 1: Book Shop (7 module)**, nhóm chỉ xây dựng **Module 6 — Giao hàng**, hướng tới mô hình **shop sách nhỏ ít nhân lực, không có shipper riêng** mà bàn giao kiện hàng cho đơn vị vận chuyển bên thứ 3 (**SPX Express**):
+- **Không ôm đồm việc của nhóm khác:** Phân quyền (BS1), Quản lý sách (BS2), Đặt hàng (BS3), Thanh toán (BS4), Tìm kiếm (BS5), Chăm sóc KH (BS7) chỉ dùng dữ liệu/giao diện giả lập tối thiểu để BS6 chạy độc lập khi demo.
+- **Tập trung trọn vẹn vào vận hành giao hàng qua ĐVVC bên thứ 3:** báo phí theo cân nặng & vùng (`GET /api/shipping/quote`), tạo vận đơn hàng loạt, in phiếu gửi A6 có mã vạch, gửi đơn hàng loạt sang SPX lấy mã vận đơn tự động, biên bản bàn giao bưu tá cuối ngày, nhận webhook HMAC-SHA256 cập nhật hành trình, xử lý giao lỗi / hoàn hàng, đối soát COD & khiếu nại bồi thường sự cố.
 
-Bản này làm mới trải nghiệm dành riêng cho nhân viên kho tại Module 6 (giao hàng). Các trang khách hàng, đặt hàng, thanh toán, quản lý sách và quản trị ngoài phạm vi giao hàng được giữ nguyên.
-
-## Các màn hình đã thiết kế lại
-
-- `/warehouse/dashboard`: workspace tổng quan, KPI theo trạng thái, đơn chờ tạo vận đơn, đơn chờ bàn giao và đơn cần xử lý.
-- `/warehouse/shipments`: bảng vận đơn, tìm kiếm, lọc trạng thái và truy cập chi tiết.
-- `/warehouse/shipments/<id>`: chi tiết người nhận, địa chỉ, mã vận đơn đối tác, COD, thao tác nghiệp vụ, danh sách sách và lịch sử sự kiện.
-- `base_warehouse.html`: sidebar, topbar, điều hướng và responsive layout riêng cho nhân viên kho.
-
-## Lưu ý nghiệp vụ / SPX
-
-- Nút tạo mã SPX giả chỉ hiện khi `DEMO_MODE=1`. Ở chế độ thật, nhân viên chỉ ghi nhận mã đối tác đã được cấp.
-- Trong source gốc, các thao tác handover và event vẫn là luồng thủ công. Bản UI này không tuyên bố đã kết nối API SPX.
-- Chưa có tài liệu API và credentials chính thức nên không tự suy đoán endpoint, chữ ký hoặc payload SPX.
-- Khi có quyền API, tích hợp adapter phải được triển khai và kiểm thử riêng trước khi bật ở production.
-
-## Chạy dự án
-
-1. Giải nén ZIP.
-2. Tạo môi trường Python và cài `requirements.txt`.
-3. Sao chép `.env.example` thành `.env`, điền `DATABASE_URL` và `SECRET_KEY` của môi trường của bạn.
-4. Khởi tạo database theo README gốc nếu là database mới.
-5. Chạy `python run.py`.
-
-## Kiểm tra trong môi trường đóng gói
-
-- Đã kiểm tra cú pháp Python bằng `compileall`.
-- Bộ unittest chưa chạy được trong môi trường đóng gói hiện tại do môi trường thực thi không có Flask và không thể tải dependency từ mạng. Hãy chạy lại lệnh unittest sau khi cài `requirements.txt` trên máy của bạn.
-
-## Cập nhật tháng 12/2026
-- Admin: tổng quan có chỉ số tiền COD/phí/sự cố, đối soát COD có lọc và xuất CSV, mục Sự cố & bồi thường.
-- Kho: báo sự cố ở chi tiết vận đơn. Khách: phí giao tính theo cân nặng và tỉnh ngay trên trang đặt hàng.
-- SPX giả lập nằm trong web (`/spx/`, menu kho): lấy thẳng vận đơn đã bàn giao, gửi webhook có chữ ký như SPX thật.
+## 2. Các hạng mục đã cải thiện (Bản hoàn thiện cuối kỳ)
+1. **Dọn sạch 37 file cũ & 3 thư mục thừa:** gỡ bỏ bản SQLite cũ (`app/app.py`, `app/bs6.db`, 23 template không sử dụng), `.idea/`, `.venv/` hỏng, `web-demo/` và file Word trùng để cấu trúc repo gọn gàng, chỉ còn duy nhất ứng dụng Flask + Blueprints chính thức.
+2. **Nâng cấp quy trình Kho cho shop ít người:**
+   - **Gửi hàng loạt cho SPX (`POST /warehouse/shipments/handover-batch`):** tick nhiều kiện `PREPARING` → gửi API đăng đơn sang SPX 1 lần duy nhất.
+   - **Phiếu gửi hàng A6 có mã vạch SVG (`GET /warehouse/shipments/<id>/label` & `GET /warehouse/labels`):** hỗ trợ in lẻ và in hàng loạt nhiều phiếu A6 cùng lúc, tự sinh mã vạch không phụ thuộc thư viện ngoài.
+   - **Biên bản bàn giao bưu tá SPX (`GET /warehouse/manifest`):** gom danh sách kiện đã gửi trong ngày, tổng số kiện, tổng COD và khung ký xác nhận giữa Thủ kho & Bưu tá SPX.
+3. **Nâng cấp giao diện trực quan & UX:**
+   - **Admin Dashboard (`/admin/dashboard`):** bổ sung biểu đồ thanh xếp chồng (stacked bar) phân bổ trạng thái vận đơn, thanh tiến độ tỷ lệ giao thành công và banner phạm vi tích hợp ĐVVC bên thứ 3.
+   - **Trang đặt hàng giả lập BS3 (`/customer/checkout`):** thêm danh sách gợi ý 63 tỉnh/thành (`<datalist>`) tránh gõ sai chính tả khi tính cước nội tỉnh/liên tỉnh, kèm hiển thị thời gian giao dự kiến (ETA).
+   - **SPX giả lập (`/spx/`):** thêm thanh tiến trình 4 bước trực quan trên từng kiện và hiển thị chú thích giao thức webhook ký `HMAC-SHA256`.
+4. **Đồng bộ kiểm thử tự động:** khắc phục xung đột cũ giữa `tests/test_label.py` và `tests/test_warehouse_pages.py`, bổ sung test cho gửi hàng loạt, in phiếu A6 và biên bản bàn giao.

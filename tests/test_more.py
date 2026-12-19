@@ -381,3 +381,92 @@ class AdminReportTests(Base):
 
     def test_home_has_faq(self):
         self.assertIn('Câu hỏi thường gặp', self.client().get('/').get_data(as_text=True))
+
+
+class TestCodReconciliationComplete(Base):
+    def test_admin_shipment_detail_title_plain_and_shows_incidents_and_cod_link(self):
+        sid, kho = self.ship(3, 'SPXVN88880001')
+        self.event(kho, sid, 'DELIVERED', 'DELIVERED', rb='An')
+        self.post(kho, f'/warehouse/shipments/{sid}/incident', {'kind': 'DAMAGED', 'description': 'Rách góc bìa', 'claim_amount': '50000'})
+        html = self.client('admin').get(f'/admin/shipments/{sid}').get_data(as_text=True)
+        title_part = html.split('<title>', 1)[1].split('</title>', 1)[0]
+        self.assertNotIn('<', title_part)
+        self.assertIn('Giám sát quản trị', title_part)
+        body_part = html.split('<body', 1)[1]
+        self.assertIn('Rách góc bìa', body_part)
+        self.assertIn('SPX phải chuyển', body_part)
+
+    def test_record_remit_rejects_future_date_and_net_fee_over_cod(self):
+        kho, admin = self.client('kho1'), self.client('admin')
+        self.post(kho, '/warehouse/orders/3/create', {'net_from_cod': 'on'})
+        sid = self.one('SELECT shipment_id FROM shipments WHERE order_id = 3')
+        self.post(kho, f'/warehouse/shipments/{sid}/handover', {'carrier_tracking_no': 'SPXVN88880002'})
+        self.event(kho, sid, 'DELIVERED', 'DELIVERED', rb='An')
+        # Phi vuot qua COD khi NET_FROM_COD phai bi tu choi
+        self.post(admin, f'/admin/shipments/{sid}/fee', {'fee': '999999'})
+        self.assertIsNone(self.one('SELECT carrier_fee FROM shipments WHERE shipment_id = ?', sid))
+        # Ngay nhan tien tuong lai bi tu choi
+        future = ago(days=-10)[:10]
+        self.post(admin, f'/admin/shipments/{sid}/fee', {'fee': '20000'})
+        self.post(admin, f'/admin/shipments/{sid}/remit', {'amount': '477000', 'remitted_at': future})
+        self.assertEqual(self.one('SELECT cod_remitted FROM shipments WHERE shipment_id = ?', sid), 0)
+        self.assertIn('tương lai', self.flashes(admin))
+
+    def test_cod_tabs_search_overdue_settled_and_redirect_preserves_filter(self):
+        c = self.conn()
+        c.execute("UPDATE shipments SET delivered_at = ? WHERE shipment_id = 2", (ago(days=10),))
+        c.close()
+        admin = self.client('admin')
+        for f in ('', 'pending', 'overdue', 'diff', 'done', 'unpaid_fee', 'other_fees'):
+            r = admin.get(f'/admin/cod?f={f}')
+            self.assertEqual(r.status_code, 200, f)
+        ov_html = admin.get('/admin/cod?f=overdue').get_data(as_text=True)
+        self.assertIn('BS6-R5T8W2N6ZD', ov_html)
+        self.assertIn('Quá hạn', ov_html)
+        # Tim kiem theo ma SPX va khong thay don khac
+        srch = admin.get('/admin/cod?q=SPXVN07654321').get_data(as_text=True)
+        self.assertIn('BS6-R5T8W2N6ZD', srch)
+        empty = admin.get('/admin/cod?q=KHONGTONTAI999').get_data(as_text=True)
+        self.assertIn('Không có vận đơn COD', empty)
+        # POST luu phi giu nguyen f va q
+        r_fee = self.post(admin, '/admin/shipments/2/fee', {'fee': '22500', 'f': 'overdue', 'q': 'BS6-R5T8W2N6ZD'})
+        self.assertIn('f=overdue', r_fee.headers['Location'])
+        self.assertIn('q=BS6-R5T8W2N6ZD', r_fee.headers['Location'])
+        self.post(admin, '/admin/shipments/2/fee-paid', {'f': 'pending'})
+        self.post(admin, '/admin/shipments/2/remit', {'amount': '132500', 'remitted_at': ago(days=1)[:10], 'f': 'done'})
+        done_html = admin.get('/admin/cod?f=done').get_data(as_text=True)
+        self.assertIn('Đã đối soát xong', done_html)
+        self.assertIn('Khớp (0 đ)', done_html)
+
+    def test_batch_remit_partial_failure_and_role_check(self):
+        kho, admin = self.client('kho1'), self.client('admin')
+        # Don #3 NET_FROM_COD chua nhap phi -> phai bi bo qua, trong khi don #2 (MONTHLY_TRANSFER) duoc ghi nhan
+        self.post(kho, '/warehouse/orders/3/create', {'net_from_cod': 'on'})
+        sid3 = self.one('SELECT shipment_id FROM shipments WHERE order_id = 3')
+        self.post(kho, f'/warehouse/shipments/{sid3}/handover', {'carrier_tracking_no': 'SPXVN88880003'})
+        self.event(kho, sid3, 'DELIVERED', 'DELIVERED', rb='An')
+        self.assertEqual(self.post(kho, '/admin/cod/remit-batch', {'sid': ['2'], 'remitted_at': ago(days=1)[:10]}).status_code, 403)
+        r = self.post(admin, '/admin/cod/remit-batch', {'sid': ['2', str(sid3)], 'remitted_at': ago(days=1)[:10], 'f': 'pending'})
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(self.one('SELECT cod_remitted FROM shipments WHERE shipment_id = 2'), 1)
+        self.assertEqual(self.one('SELECT remitted_amount FROM shipments WHERE shipment_id = 2'), 132500)
+        self.assertEqual(self.one('SELECT cod_remitted FROM shipments WHERE shipment_id = ?', sid3), 0)
+
+    def test_other_fees_tab_and_print_and_csv(self):
+        kho, admin = self.client('kho1'), self.client('admin')
+        # Don #2 la ONLINE -> sau khi giao xong phai hien trong tab other_fees de admin nhap phi SPX
+        sid2, _ = self.ship(2, 'SPXVN88880004')
+        self.event(kho, sid2, 'DELIVERED', 'DELIVERED', rb='Hoa')
+        other_html = admin.get('/admin/cod?f=other_fees').get_data(as_text=True)
+        self.assertIn(self.one('SELECT tracking_code FROM shipments WHERE shipment_id = ?', sid2), other_html)
+        self.assertEqual(admin.get('/admin/cod/print').status_code, 200)
+        self.assertEqual(admin.get('/admin/cod/print?f=other_fees').status_code, 200)
+        self.assertEqual(kho.get('/admin/cod/print').status_code, 403)
+        csv_other = admin.get('/admin/cod.csv?f=other_fees').get_data(as_text=True)
+        self.assertIn('Ma van don', csv_other)
+        self.assertIn('SPXVN88880004', csv_other)
+        csv_cod = admin.get('/admin/cod.csv?f=pending').get_data(as_text=True)
+        self.assertIn('Chenh lech cuoc', csv_cod)
+        from app.views_admin import _csv_cell
+        self.assertEqual(_csv_cell('=CMD()'), "'=CMD()")
+        self.assertEqual(_csv_cell(-7000), -7000)

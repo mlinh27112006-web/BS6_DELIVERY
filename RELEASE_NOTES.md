@@ -13,7 +13,7 @@ Bài cuối kỳ môn Công nghệ phần mềm: xây dựng mô-đun thương m
 | | **Tổng** | | **100%** | | |
 
 
-Trưởng nhóm: Tô Thị Mai Linh. Link GitHub: https://github.com/mlinh27112006-web/BS6_DELIVERY
+Trưởng nhóm: Tô Thị Mai Linh. Link GitHub: https://github.com/mlinh27112006-web/BS6_DELIVERY.
 
 ## 2. Phạm vi module
 
@@ -53,9 +53,7 @@ Kịch bản demo ngắn: xem `SPX_SIMULATOR_GUIDE.md`.
 python -m unittest discover -s tests -t .
 ```
 
-87 test chạy bằng SQLite trong bộ nhớ tạm nên không cần PostgreSQL. Kiểm tra trên PostgreSQL thật: `python scripts/pg_check.py`. Test bao gồm: luồng vận đơn, luật chuyển trạng thái, webhook (chữ ký, trùng sự kiện), phân quyền theo vai trò, tính phí, sự cố, đối soát COD, gửi đơn cho SPX qua API và tra cứu bằng một mã vận đơn. Kết quả chi tiết từng ca nằm ở `docs/BAO_CAO_UNIT_TEST.md`.
-
-Kiểm thử tầng cơ sở dữ liệu MySQL (mục 7.7 của báo cáo): chạy lần lượt trong MySQL Workbench các tệp `mysql/01_bs6_stub.sql`, `02_bs6_schema.sql`, `03_bs6_seed.sql`, rồi `04_bs6_tests.sql` (75 ca T01 đến T75) và `06_bs6_incidents.sql` (bảng Incidents và 10 ca T76 đến T85). Mỗi tệp kiểm thử in dòng tổng kết `dat / khong_dat / tong`.
+93 test chạy bằng SQLite trong bộ nhớ tạm nên không cần PostgreSQL. Kiểm tra trên PostgreSQL thật: `python scripts/pg_check.py`. Test bao gồm: luồng vận đơn, luật chuyển trạng thái, webhook (chữ ký, trùng sự kiện), phân quyền theo vai trò, tính phí, sự cố, đối soát COD và kết nối HTTP thật giữa shop với SPX giả lập.
 
 ## 5. Hạn chế đã biết
 - SPX giả lập không phải SPX Sandbox chính thức; khi có tài liệu API thật cần viết lại phần gửi/nhận theo đặc tả.

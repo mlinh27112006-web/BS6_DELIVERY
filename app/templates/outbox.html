@@ -1,6 +1,0 @@
-{% extends 'base_staff.html' %}{% block title %}Email{% endblock %}{% block body %}<h1>Email thông báo cho khách</h1>
-<p class="sub">Mỗi lần trạng thái đổi, hệ thống xếp một email vào hàng chờ. Chưa cấu hình SMTP (biến môi trường <span class="code">BS6_SMTP_HOST</span>) thì email chỉ được mô phỏng, không gửi ra ngoài.</p>
-<div class="card"><div class="tablewrap"><table><thead><tr><th>Lúc</th><th>Đến</th><th>Nội dung</th><th>Trạng thái</th></tr></thead><tbody>
-{% for m in mails %}<tr><td class="mut">{{ m.created_at }}</td><td>{{ m.to_addr }}</td><td><b>{{ m.subject }}</b><div class="mut" style="white-space:pre-line">{{ m.body }}</div></td>
-<td><span class="badge b-{{ {'SENT':'DELIVERED','SIMULATED':'PREPARING','FAILED':'FAILED','PENDING':'SHIPPING'}[m.status] }}">{{ {'SENT':'Đã gửi','SIMULATED':'Mô phỏng','FAILED':'Lỗi','PENDING':'Chờ'}[m.status] }}</span>{% if m.error %}<div class="mut">{{ m.error }}</div>{% endif %}</td></tr>
-{% else %}<tr><td colspan="4" class="mut">Chưa có email nào.</td></tr>{% endfor %}</tbody></table></div></div>{% endblock %}
